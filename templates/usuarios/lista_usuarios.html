@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block titulo %}Personal y roles{% endblock %}
+
+{% block contenido %}
+{# Pantalla de gestión del personal: solo la ve la superusuaria #}
+<h1 class="h2 mb-3">Personal y roles</h1>
+
+<div class="tarjeta">
+    <table class="table align-middle mb-0">
+        <thead>
+            <tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th></tr>
+        </thead>
+        <tbody>
+            {# Una fila por cada usuario que la vista envió en la variable "usuarios" #}
+            {% for u in usuarios %}
+            <tr>
+                <td>{{ u.username }}</td>
+                <td>{{ u.get_full_name|default:"—" }}</td>
+                <td>
+                    {% if u.is_superuser %}
+                        Gerencia (acceso total)
+                    {% else %}
+                        {# Un usuario puede tener varios grupos: se muestran separados por coma #}
+                        {% for g in u.groups.all %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% empty %}Sin rol{% endfor %}
+                    {% endif %}
+                </td>
+                <td>
+                    {% if u.is_active %}
+                        <span class="badge text-bg-success">Activo</span>
+                    {% else %}
+                        <span class="badge text-bg-secondary">Desactivado</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
