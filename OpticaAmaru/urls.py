@@ -5,6 +5,7 @@ from django.urls import path
 from opticaApp.views import *
 from opticaApp.views_convenios import *
 from django.contrib.auth.views import LogoutView # vista que django ya trae, cierra sesion del usuario sin programar nada, esto es para admin.
+from opticaApp.views_usuarios import *
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -36,6 +37,7 @@ urlpatterns = [
     path('pago/<str:folio>/',pagar_solicitud,name='pagar_solicitud'),
     path('panel/pago/<int:idPago>/revisar/',revisar_pago,name='revisar_pago'),
     path('panel/banners',administrar_banners, name='administrar_banners'),
+    path('panel/usuarios/', gestion_usuarios, name='gestion_usuarios'),
 
     # Módulo de Convenios Digitales (público, verificación externa y beneficiario)
     path('convenios/', convenios_publico, name='convenios_publico'),
