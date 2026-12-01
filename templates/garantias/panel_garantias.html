@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Panel Garantías · Óptica Amaru{% endblock %}
+
+{% block contenido %}
+<div class="mb-4">
+    <p class="etiqueta-azul">Gestión interna</p>
+    <h1>Panel de garantías y reclamos</h1>
+</div>
+
+{% if messages %}
+    {% for msg in messages %}
+        <div class="alert alert-{{ msg.tags|default:'info' }}">{{ msg }}</div>
+    {% endfor %}
+{% endif %}
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="tarjeta">
+            <h2 class="h5 mb-3">Registrar nueva garantía</h2>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="crear_garantia">
+                <div class="mb-2">
+                    <label class="form-label small">Titular</label>
+                    {{ form_garantia.titular_nombre }}
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">RUT titular</label>
+                    {{ form_garantia.titular_rut }}
+                    {{ form_garantia.titular_rut.errors }}
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">Empresa (opcional)</label>
+                    {{ form_garantia.empresa_nombre }}
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">Producto</label>
+                    {{ form_garantia.producto }}
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small">Meses vigencia</label>
+                        {{ form_garantia.meses_vigencia }}
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small">Fecha inicio</label>
+                        {{ form_garantia.fecha_inicio }}
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">Cobertura</label>
+                    {{ form_garantia.cobertura }}
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Emitir garantía</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="tarjeta">
+            <h2 class="h5 mb-3">Reclamos recibidos</h2>
+            {% for r in reclamos %}
+            <div class="border rounded p-3 mb-3">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <strong>{{ r.codigo }}</strong> · Garantía {{ r.garantia.codigo }} ({{ r.garantia.titular_nombre }})
+                        <div class="small text-secondary">{{ r.get_motivo_display }} · {{ r.correo_contacto }}</div>
+                    </div>
+                    <span class="badge bg-primary">{{ r.get_estado_display }}</span>
+                </div>
+                <p class="small mb-2">{{ r.descripcion }}</p>
+                {% if r.evidencia %}
+                    <p class="small mb-2"><a href="{{ r.evidencia.url }}" target="_blank">Ver evidencia adjunta</a></p>
+                {% endif %}
+                <form method="post" class="row g-2 align-items-end">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="resolver_reclamo">
+                    <input type="hidden" name="id_reclamo" value="{{ r.idReclamo }}">
+                    <div class="col-md-4">
+                        <select name="estado" class="form-select form-select-sm">
+                            {% for clave, nombre in estados_reclamo %}
+                                <option value="{{ clave }}" {% if r.estado == clave %}selected{% endif %}>{{ nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <input type="text" name="respuesta_optica" value="{{ r.respuesta_optica }}" class="form-control form-control-sm" placeholder="Respuesta al cliente">
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-sm btn-outline-primary w-100">Guardar</button>
+                    </div>
+                </form>
+            </div>
+            {% empty %}
+                <p class="text-secondary mb-0">No hay reclamos de garantía registrados.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="tarjeta">
+    <h2 class="h5 mb-3">Últimas garantías emitidas</h2>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Titular</th>
+                    <th>Origen</th>
+                    <th>Producto</th>
+                    <th>Vigencia</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for g in garantias %}
+                <tr>
+                    <td><strong>{{ g.codigo }}</strong></td>
+                    <td>{{ g.titular_nombre }} <div class="small text-secondary">{{ g.titular_rut }}</div></td>
+                    <td class="small">{{ g.origen_referencia }}</td>
+                    <td class="small">{{ g.producto.nombre|default:"-" }}</td>
+                    <td class="small">{{ g.fecha_inicio|date:"d/m/Y" }} - {{ g.fecha_vencimiento|date:"d/m/Y" }}</td>
+                    <td><span class="badge {% if g.esta_vigente %}bg-success{% else %}bg-secondary{% endif %}">{{ g.get_estado_display }}</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-secondary py-3">No hay garantías emitidas.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

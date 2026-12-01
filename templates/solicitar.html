@@ -24,8 +24,10 @@
             <div class="collapse navbar-collapse" id="menu">
                 <ul class="navbar-nav ms-auto gap-1">
                     <li class="nav-item"><a class="nav-link activo" href="{% url 'solicitar' %}">Solicitar lentes</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'empresas_inicio' %}">Empresas</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'garantias_publico' %}">Garantías</a></li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'consultar_estado' %}">Consultar estado</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'catalogo' %}">Catalogo</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'catalogo' %}">Catálogo</a></li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'lista_solicitudes' %}">Personal</a></li>
                 </ul>
             </div>
@@ -36,7 +38,33 @@
         <div class="container py-4 py-md-5">
             <div class="mx-auto" style="max-width: 760px;">
                 <p class="etiqueta-azul">Solicitud de lentes</p>
-                <h1 class="mb-4">Pide tus lentes en tres pasos</h1>
+                <h1 class="mb-3">Pide tus lentes en tres pasos</h1>
+
+                <div class="tarjeta mb-4">
+                    <span class="small fw-semibold text-secondary d-block mb-2">¿Para quién es este pedido?</span>
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <div class="border border-primary rounded p-3 h-100 bg-primary-subtle bg-opacity-10">
+                                <strong class="d-block text-primary">Persona particular</strong>
+                                <small class="text-secondary">Pedido individual para ti (estás aquí).</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <a href="{% url 'crear_pedido_empresarial' %}{% if producto_seleccionado %}?producto={{ producto_seleccionado.id }}{% endif %}"
+                               class="text-decoration-none d-block border rounded p-3 h-100 bg-light">
+                                <strong class="d-block text-dark">Empresa externa →</strong>
+                                <small class="text-secondary">Pedir varios lentes para tus trabajadores con recetas individuales.</small>
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <a href="{% url 'convenios_publico' %}"
+                               class="text-decoration-none d-block border rounded p-3 h-100 bg-light">
+                                <strong class="d-block text-dark">Tengo convenio →</strong>
+                                <small class="text-secondary">Beneficiarios con convenio vigente y autorización QR.</small>
+                            </a>
+                        </div>
+                    </div>
+                </div>
 
                 {% if form.non_field_errors %}
                 <div class="alert alert-danger">{{ form.non_field_errors }}</div>

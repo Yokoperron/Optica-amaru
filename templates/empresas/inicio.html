@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Empresas Externas · Óptica Amaru{% endblock %}
+
+{% block contenido %}
+<div class="mb-4">
+    <p class="etiqueta-azul">Portal Corporativo B2B</p>
+    <h1>Pedidos de lentes para empresas</h1>
+    <p class="lead text-secondary">
+        Solicita múltiples lentes para tus trabajadores en un solo pedido y gestiona las recetas individuales de forma segura y ordenada.
+    </p>
+</div>
+
+{% if messages %}
+    {% for msg in messages %}
+        <div class="alert alert-{{ msg.tags|default:'info' }}">{{ msg }}</div>
+    {% endfor %}
+{% endif %}
+
+<div class="row g-4 mb-5">
+    <div class="col-lg-7">
+        <div class="tarjeta h-100">
+            <h2 class="h4 mb-3">¿Cómo resolvemos la receta de cada trabajador?</h2>
+            <p class="text-secondary">
+                Sabemos que Recursos Humanos o Prevención de Riesgos rara vez tiene todas las recetas médicas al momento de pedir. Por eso cada trabajador puede usar la modalidad que necesite:
+            </p>
+            <ul class="list-group list-group-flush mb-4">
+                <li class="list-group-item px-0">
+                    <strong>1. Enlace privado para el trabajador (Recomendado):</strong>
+                    Al crear el pedido, generamos un enlace único por trabajador para que él mismo suba su receta confidencialmente (Ley 19.628).
+                </li>
+                <li class="list-group-item px-0">
+                    <strong>2. Adjuntar receta en el momento:</strong>
+                    Si la empresa ya cuenta con la receta del trabajador, puede subirla directamente al armar el pedido.
+                </li>
+                <li class="list-group-item px-0">
+                    <strong>3. Evaluación en Óptica Amaru:</strong>
+                    El trabajador agenda su examen visual desde su enlace antes de confeccionar sus lentes.
+                </li>
+                <li class="list-group-item px-0">
+                    <strong>4. Sin receta (lente neutro / seguridad):</strong>
+                    Ideal para lentes de protección o filtro azul sin graduación.
+                </li>
+            </ul>
+            <a href="{% url 'crear_pedido_empresarial' %}" class="btn btn-primary btn-lg">
+                Crear nuevo pedido empresarial →
+            </a>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="tarjeta h-100">
+            <h2 class="h4 mb-3">Consultar pedido existente</h2>
+            <p class="text-secondary small">
+                Ingresa el código de tu pedido (ej: <code>EMP-XXXXXX</code>) y el RUT de la empresa para revisar avances y obtener los enlaces de receta.
+            </p>
+            <form method="post" action="{% url 'seguimiento_pedido_empresa' %}">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Código de pedido</label>
+                    <input type="text" name="codigo" class="form-control" placeholder="EMP-ABC123" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">RUT de la empresa</label>
+                    <input type="text" name="rut" class="form-control" placeholder="76.123.456-0" required>
+                </div>
+                <button type="submit" class="btn btn-outline-primary w-100">
+                    Ver estado del pedido
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% if tipos_lente %}
+<div class="tarjeta">
+    <h2 class="h5 mb-3">Catálogos disponibles por tipo de lente</h2>
+    <div class="d-flex flex-wrap gap-2">
+        {% for tipo in tipos_lente %}
+            {% if tipo.slug %}
+            <a href="{% url 'catalogo_por_tipo' tipo.slug %}" class="btn btn-outline-secondary btn-sm">
+                {{ tipo.icono|default:"👓" }} {{ tipo.nombre }}
+            </a>
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -61,9 +61,48 @@ def inicio(request):
     })
 
 
+from django.db.models import Count
+
+
 def catalogo(request):
-    lentes = ProductoLente.objects.filter(publicado=True).order_by('nombre')
-    return render(request, 'catalogo.html', {'lentes': lentes})
+    tipos = TipoLente.objects.filter(activo=True).annotate(
+        total_productos=Count('productos', filter=Q(productos__publicado=True))
+    ).order_by('orden', 'nombre')
+    sin_categoria_count = ProductoLente.objects.filter(
+        publicado=True,
+        tipo_lente__isnull=True,
+    ).count()
+    lentes_destacados = ProductoLente.objects.filter(publicado=True).select_related('tipo_lente').order_by('nombre')
+    return render(request, 'catalogo.html', {
+        'tipos': tipos,
+        'sin_categoria_count': sin_categoria_count,
+        'lentes': lentes_destacados,
+        'tipo_actual': None,
+    })
+
+
+def catalogo_por_tipo(request, slug):
+    tipos = TipoLente.objects.filter(activo=True).annotate(
+        total_productos=Count('productos', filter=Q(productos__publicado=True))
+    ).order_by('orden', 'nombre')
+    if slug == 'otros':
+        tipo_actual = None
+        lentes = ProductoLente.objects.filter(
+            publicado=True,
+            tipo_lente__isnull=True,
+        ).order_by('nombre')
+    else:
+        tipo_actual = get_object_or_404(TipoLente, slug=slug, activo=True)
+        lentes = ProductoLente.objects.filter(
+            publicado=True,
+            tipo_lente=tipo_actual,
+        ).order_by('nombre')
+    return render(request, 'catalogo.html', {
+        'tipos': tipos,
+        'tipo_actual': tipo_actual,
+        'es_otros': slug == 'otros',
+        'lentes': lentes,
+    })
 
 
 # HU08: el cliente pide sus lentes.

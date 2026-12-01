@@ -26,7 +26,10 @@
 
                     {# ROLES: el menú muestra solo los enlaces que el rol del usuario puede usar (perms = permisos del usuario) #}
 
-                    {# Convenios (público): lo ve cualquier visitante #}
+                    {# Catálogo, Empresas, Garantías y Convenios (público): los ve cualquier visitante #}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'catalogo' %}">Catálogo</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'empresas_inicio' %}">Empresas</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'garantias_publico' %}">Garantías</a></li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'convenios_publico' %}">Convenios</a></li>
 
                     {# "Personal" lo ve quien no ha iniciado sesión (para entrar) o quien puede ver solicitudes #}
@@ -47,6 +50,10 @@
                     {# Convenios (personal): panel y retiros, solo con los permisos de convenios #}
                     {% if perms.opticaApp.view_solicitudconvenio or perms.opticaApp.manage_convenio %}
                     <li class="nav-item"><a class="nav-link" href="{% url 'panel_convenios_dashboard' %}">Panel convenios</a></li>
+                    {% endif %}
+                    {% if perms.opticaApp.view_solicitud %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'panel_empresas_lista' %}">Empresas (Panel)</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'panel_garantias' %}">Garantías (Panel)</a></li>
                     {% endif %}
                     {% if perms.opticaApp.deliver_solicitudconvenio %}
                     <li class="nav-item"><a class="nav-link" href="{% url 'panel_convenios_retiros' %}">Retiros QR</a></li>

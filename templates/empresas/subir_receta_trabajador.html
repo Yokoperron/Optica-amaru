@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Subir receta · {{ detalle.trabajador_nombre }}{% endblock %}
+
+{% block contenido %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="tarjeta">
+            <p class="etiqueta-azul">Portal privado del trabajador</p>
+            <h1>Sube tu receta médica</h1>
+            <p class="text-secondary">
+                Pedido corporativo <strong>{{ pedido.codigo }}</strong> de <strong>{{ pedido.empresa_nombre }}</strong>.
+            </p>
+
+            {% if messages %}
+                {% for msg in messages %}
+                    <div class="alert alert-{{ msg.tags|default:'info' }}">{{ msg }}</div>
+                {% endfor %}
+            {% endif %}
+
+            <div class="border rounded p-3 bg-light mb-4">
+                <div><strong>Trabajador:</strong> {{ detalle.trabajador_nombre }} ({{ detalle.trabajador_rut }})</div>
+                <div><strong>Lente asignado:</strong> {{ detalle.producto.nombre|default:"Por definir" }}{% if detalle.filtro_azul %} · Filtro azul{% endif %}</div>
+                <div>
+                    <strong>Estado actual:</strong>
+                    <span class="badge bg-primary">{{ detalle.get_estado_receta_display }}</span>
+                </div>
+                {% if detalle.observacion_receta %}
+                    <div class="alert alert-warning mt-2 mb-0 small">
+                        <strong>Observación de la óptica:</strong> {{ detalle.observacion_receta }}
+                    </div>
+                {% endif %}
+            </div>
+
+            {% if detalle.estado_receta == 'recibida' or detalle.estado_receta == 'validada' %}
+                <div class="alert alert-success">
+                    Tu receta ya fue cargada el {{ detalle.fecha_receta_subida|date:"d/m/Y H:i" }}. Si necesitas reemplazarla, puedes subir un nuevo archivo abajo.
+                </div>
+            {% endif %}
+
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Archivo de receta (foto o PDF)</label>
+                    {{ form.receta }}
+                    {{ form.receta.errors }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Indicaciones adicionales (opcional)</label>
+                    {{ form.indicaciones_opticas }}
+                </div>
+                <div class="form-check mb-4">
+                    {{ form.acepta_datos_trabajador }}
+                    <label class="form-check-label small" for="{{ form.acepta_datos_trabajador.id_for_label }}">
+                        {{ form.acepta_datos_trabajador.label }}
+                    </label>
+                    {{ form.acepta_datos_trabajador.errors }}
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Enviar mi receta</button>
+            </form>
+
+            <hr class="my-4">
+            <div class="text-center">
+                <p class="text-secondary small mb-2">¿Aún no tienes tu receta actualizada?</p>
+                <a href="{% url 'pedir_hora' %}" class="btn btn-outline-secondary btn-sm">
+                    Agendar examen de la vista en Óptica Amaru →
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

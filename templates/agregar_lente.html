@@ -1,4 +1,3 @@
-```django
 {% extends 'base.html' %}
 
 {% block titulo %}Agregar lente · Óptica Amaru{% endblock %}
@@ -32,13 +31,19 @@
 
             <div class="row g-3">
 
-                <div class="col-md-6">
+                <div class="col-md-4">
+                    <label class="form-label">Catálogo / Tipo de lente</label>
+                    {{ form.tipo_lente }}
+                    {{ form.tipo_lente.errors }}
+                </div>
+
+                <div class="col-md-4">
                     <label class="form-label">Nombre del lente</label>
                     {{ form.nombre }}
                     {{ form.nombre.errors }}
                 </div>
 
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <label class="form-label">Marca</label>
                     {{ form.marca }}
                     {{ form.marca.errors }}
@@ -50,16 +55,28 @@
                     {{ form.descripcion.errors }}
                 </div>
 
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <label class="form-label">Precio (CLP)</label>
                     {{ form.precio }}
                     {{ form.precio.errors }}
                 </div>
 
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <label class="form-label">Stock disponible</label>
                     {{ form.stock }}
                     {{ form.stock.errors }}
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Garantía (meses)</label>
+                    {{ form.garantia_meses }}
+                    {{ form.garantia_meses.errors }}
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">Cobertura de garantía</label>
+                    {{ form.cobertura_garantia }}
+                    {{ form.cobertura_garantia.errors }}
                 </div>
 
                 <div class="col-12">

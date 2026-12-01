@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Pedido {{ pedido.codigo }} · Empresas{% endblock %}
+
+{% block contenido %}
+<div class="mb-4">
+    <a href="{% url 'empresas_inicio' %}" class="text-decoration-none">← Volver a Empresas</a>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3">
+        <div>
+            <p class="etiqueta-azul mb-1">Seguimiento empresarial</p>
+            <h1 class="mb-0">Pedido {{ pedido.codigo }}</h1>
+            <p class="text-secondary mb-0">{{ pedido.empresa_nombre }} ({{ pedido.empresa_rut }})</p>
+        </div>
+        <span class="badge bg-primary fs-6">{{ pedido.get_estado_display }}</span>
+    </div>
+</div>
+
+{% if messages %}
+    {% for msg in messages %}
+        <div class="alert alert-{{ msg.tags|default:'info' }}">{{ msg }}</div>
+    {% endfor %}
+{% endif %}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="tarjeta h-100">
+            <small class="text-secondary d-block">Total trabajadores</small>
+            <strong class="fs-4">{{ pedido.total_items }}</strong>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="tarjeta h-100">
+            <small class="text-secondary d-block">Recetas completadas</small>
+            <strong class="fs-4">{{ pedido.recetas_completadas_count }} / {{ pedido.total_items }}</strong>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="tarjeta h-100">
+            <small class="text-secondary d-block">Monto referencial</small>
+            <strong class="fs-4">${{ pedido.total_monto }}</strong>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="tarjeta h-100">
+            <small class="text-secondary d-block">Contacto</small>
+            <strong>{{ pedido.contacto_nombre }}</strong>
+            <div class="small text-secondary">{{ pedido.contacto_correo }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="tarjeta">
+    <h2 class="h5 mb-3">Detalle por trabajador y gestión de recetas</h2>
+    <p class="text-secondary small">
+        Comparte el enlace privado con cada trabajador que aún tenga su receta pendiente. Por privacidad (Ley 19.628), las recetas subidas por el trabajador van directo al equipo técnico de la óptica.
+    </p>
+
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Trabajador</th>
+                    <th>Producto</th>
+                    <th>Modalidad receta</th>
+                    <th>Estado receta</th>
+                    <th>Enlace / Garantía</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>
+                        <strong>{{ item.trabajador_nombre }}</strong>
+                        <div class="small text-secondary">{{ item.trabajador_rut }}{% if item.cargo_area %} · {{ item.cargo_area }}{% endif %}</div>
+                    </td>
+                    <td>
+                        {{ item.producto.nombre|default:"Por definir" }}
+                        <div class="small text-secondary">
+                            ${{ item.precio_unitario }}{% if item.filtro_azul %} · Con filtro azul{% endif %}
+                        </div>
+                    </td>
+                    <td class="small">{{ item.get_modo_receta_display }}</td>
+                    <td>
+                        {% if item.estado_receta == 'recibida' or item.estado_receta == 'validada' %}
+                            <span class="badge bg-success">{{ item.get_estado_receta_display }}</span>
+                        {% elif item.estado_receta == 'no_requiere' %}
+                            <span class="badge bg-secondary">{{ item.get_estado_receta_display }}</span>
+                        {% elif item.estado_receta == 'observada' %}
+                            <span class="badge bg-danger">{{ item.get_estado_receta_display }}</span>
+                            {% if item.observacion_receta %}
+                                <div class="small text-danger mt-1">{{ item.observacion_receta }}</div>
+                            {% endif %}
+                        {% else %}
+                            <span class="badge bg-warning text-dark">{{ item.get_estado_receta_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if item.estado_receta == 'pendiente' or item.estado_receta == 'observada' %}
+                            {% url 'subir_receta_trabajador' item.token_receta as ruta_receta %}
+                            <div class="d-flex flex-wrap gap-1">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-primary btn-copiar-enlace"
+                                        data-url="{{ request.scheme }}://{{ request.get_host }}{{ ruta_receta }}">
+                                    Copiar enlace privado
+                                </button>
+                                <a href="{{ ruta_receta }}" target="_blank" class="btn btn-sm btn-outline-secondary">Abrir</a>
+                            </div>
+                        {% endif %}
+
+                        {% for gar in item.garantias.all %}
+                            <div class="mt-1">
+                                <a href="{% url 'garantias_publico' %}?q={{ gar.codigo }}" class="badge bg-info text-dark text-decoration-none">
+                                    Garantía {{ gar.codigo }} ({{ gar.get_estado_display }})
+                                </a>
+                            </div>
+                        {% endfor %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.btn-copiar-enlace').forEach(btn => {
+    btn.addEventListener('click', function () {
+        const url = this.dataset.url;
+        navigator.clipboard.writeText(url).then(() => {
+            const orig = this.textContent;
+            this.textContent = '¡Enlace copiado!';
+            setTimeout(() => { this.textContent = orig; }, 2000);
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Garantías · Óptica Amaru{% endblock %}
+
+{% block contenido %}
+<div class="mb-4">
+    <p class="etiqueta-azul">Respaldo Óptica Amaru</p>
+    <h1>Consulta y solicitud de garantías</h1>
+    <p class="text-secondary">
+        Revisa la vigencia de la garantía de tus lentes o los de tu empresa e ingresa un reclamo técnico si presentas fallas de fabricación.
+    </p>
+</div>
+
+{% if messages %}
+    {% for msg in messages %}
+        <div class="alert alert-{{ msg.tags|default:'info' }}">{{ msg }}</div>
+    {% endfor %}
+{% endif %}
+
+<div class="tarjeta mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-9">
+            <label class="form-label">Buscar por código de garantía, RUT o código de pedido</label>
+            <input type="text" name="q" value="{{ consulta }}" class="form-control" placeholder="Ej: GAR-ABC123, 12.345.678-9 o EMP-ABC123" required>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary w-100">Consultar garantía</button>
+        </div>
+    </form>
+</div>
+
+{% if busco %}
+    {% if garantias %}
+        <div class="d-flex flex-column gap-3">
+            {% for g in garantias %}
+            <div class="tarjeta">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="badge {% if g.esta_vigente %}bg-success{% else %}bg-secondary{% endif %} mb-2">
+                            {{ g.get_estado_display }} {% if g.esta_vigente %}· Vigente{% endif %}
+                        </span>
+                        <h2 class="h4 mb-1">{{ g.codigo }} · {{ g.producto.nombre|default:"Lente Óptica Amaru" }}</h2>
+                        <p class="text-secondary mb-1">
+                            <strong>Titular:</strong> {{ g.titular_nombre }} ({{ g.titular_rut }})
+                            {% if g.empresa_nombre %} · <strong>Empresa:</strong> {{ g.empresa_nombre }}{% endif %}
+                        </p>
+                        <p class="small text-secondary mb-2">
+                            <strong>Origen:</strong> {{ g.origen_referencia }} ·
+                            <strong>Inicio:</strong> {{ g.fecha_inicio|date:"d/m/Y" }} ·
+                            <strong>Vence:</strong> {{ g.fecha_vencimiento|date:"d/m/Y" }} ({{ g.meses_vigencia }} meses)
+                        </p>
+                        <p class="mb-0 small"><strong>Cobertura:</strong> {{ g.cobertura }}</p>
+                    </div>
+                    {% if g.esta_vigente %}
+                    <div>
+                        <a href="{% url 'solicitar_reclamo_garantia' g.codigo %}" class="btn btn-outline-primary">
+                            Solicitar garantía →
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if g.reclamos.all %}
+                <hr>
+                <h3 class="h6 mb-2">Historial de reclamos</h3>
+                <ul class="list-group list-group-flush">
+                    {% for r in g.reclamos.all %}
+                    <li class="list-group-item px-0 d-flex flex-wrap justify-content-between gap-2">
+                        <div>
+                            <strong>{{ r.codigo }}</strong> · {{ r.get_motivo_display }}
+                            <div class="small text-secondary">{{ r.descripcion }}</div>
+                            {% if r.respuesta_optica %}
+                                <div class="small text-primary mt-1"><strong>Respuesta óptica:</strong> {{ r.respuesta_optica }}</div>
+                            {% endif %}
+                        </div>
+                        <span class="badge bg-info text-dark align-self-start">{{ r.get_estado_display }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-warning">
+            No encontramos garantías asociadas a "<strong>{{ consulta }}</strong>". Verifica el código o RUT ingresado.
+        </div>
+    {% endif %}
+{% endif %}
+{% endblock %}

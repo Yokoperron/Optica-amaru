@@ -4,7 +4,9 @@ from opticaApp.models import *
 
 
 class TipoLenteAdmin(admin.ModelAdmin):
-    list_display = ('idTipoLente', 'nombre')
+    list_display = ('idTipoLente', 'nombre', 'slug', 'orden', 'activo')
+    list_editable = ('orden', 'activo')
+    prepopulated_fields = {'slug': ('nombre',)}
 
 class EstadoAdmin(admin.ModelAdmin):
     list_display = ('idEstado', 'nombre', 'orden')
@@ -16,10 +18,10 @@ class SolicitudAdmin(admin.ModelAdmin):
     list_display = ('folio', 'cliente', 'tipo', 'estado', 'fecha_creacion', 'fecha_entrega')
 
 class ProductoLenteAdmin(admin.ModelAdmin):
-    list_display = ('id', 'nombre', 'marca', 'precio', 'stock', 'publicado')
-    list_filter = ('marca', 'publicado')
+    list_display = ('id', 'nombre', 'tipo_lente', 'marca', 'precio', 'garantia_meses', 'stock', 'publicado')
+    list_filter = ('tipo_lente', 'marca', 'publicado')
     search_fields = ('nombre', 'marca')
-    list_editable = ('precio', 'stock', 'publicado')
+    list_editable = ('precio', 'stock', 'publicado', 'garantia_meses')
 
 # horario atencion del administrador
 class HorarioAtencionAdmin(admin.ModelAdmin):
@@ -107,3 +109,31 @@ class AutorizacionConvenioAdmin(admin.ModelAdmin):
 class NotificacionConvenioAdmin(admin.ModelAdmin):
     list_display = ('titulo', 'solicitud', 'leida', 'enviada_email', 'fecha_creacion')
     list_filter = ('leida', 'enviada_email')
+
+
+class DetallePedidoEmpresaInline(admin.TabularInline):
+    model = DetallePedidoEmpresa
+    extra = 0
+    readonly_fields = ('token_receta', 'fecha_receta_subida')
+
+
+@admin.register(PedidoEmpresarial)
+class PedidoEmpresarialAdmin(admin.ModelAdmin):
+    list_display = ('codigo', 'empresa_nombre', 'empresa_rut', 'estado', 'fecha_creacion')
+    list_filter = ('estado',)
+    search_fields = ('codigo', 'empresa_nombre', 'empresa_rut', 'contacto_correo')
+    inlines = [DetallePedidoEmpresaInline]
+
+
+@admin.register(Garantia)
+class GarantiaAdmin(admin.ModelAdmin):
+    list_display = ('codigo', 'titular_nombre', 'titular_rut', 'producto', 'estado', 'fecha_inicio', 'fecha_vencimiento')
+    list_filter = ('estado',)
+    search_fields = ('codigo', 'titular_nombre', 'titular_rut', 'empresa_nombre')
+
+
+@admin.register(ReclamoGarantia)
+class ReclamoGarantiaAdmin(admin.ModelAdmin):
+    list_display = ('codigo', 'garantia', 'motivo', 'estado', 'fecha_creacion')
+    list_filter = ('estado', 'motivo')
+    search_fields = ('codigo', 'garantia__codigo', 'correo_contacto')

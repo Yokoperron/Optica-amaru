@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Solicitar garantía {{ garantia.codigo }} · Óptica Amaru{% endblock %}
+
+{% block contenido %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <a href="{% url 'garantias_publico' %}?q={{ garantia.codigo }}" class="text-decoration-none">← Volver a Garantías</a>
+        <div class="tarjeta mt-3">
+            <p class="etiqueta-azul">Ingreso de reclamo</p>
+            <h1>Solicitar garantía {{ garantia.codigo }}</h1>
+            <p class="text-secondary">
+                Titular: <strong>{{ garantia.titular_nombre }}</strong> · Producto: <strong>{{ garantia.producto.nombre|default:"Lente" }}</strong>
+            </p>
+
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Motivo del reclamo</label>
+                    {{ form.motivo }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Descripción del problema</label>
+                    {{ form.descripcion }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Foto o evidencia (opcional)</label>
+                    {{ form.evidencia }}
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label">Correo de contacto</label>
+                        {{ form.correo_contacto }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Teléfono de contacto</label>
+                        {{ form.telefono_contacto }}
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Enviar solicitud de garantía</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

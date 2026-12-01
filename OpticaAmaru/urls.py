@@ -4,6 +4,7 @@ from django.contrib import admin
 from django.urls import path
 from opticaApp.views import *
 from opticaApp.views_convenios import *
+from opticaApp.views_empresas import *
 from django.contrib.auth.views import LogoutView # vista que django ya trae, cierra sesion del usuario sin programar nada, esto es para admin.
 from opticaApp.views_usuarios import *
 
@@ -16,7 +17,8 @@ urlpatterns = [
     path('solicitar/<int:producto_id>/', solicitar, name='solicitar_producto'),            
     path('solicitar/listo/<str:folio>/', solicitud_creada, name='solicitud_creada'),
     path('estado/', consultar_estado, name='consultar_estado'),                          # HU06
-    path('catalogo/',catalogo, name='catalogo'),
+    path('catalogo/', catalogo, name='catalogo'),
+    path('catalogo/<slug:slug>/', catalogo_por_tipo, name='catalogo_por_tipo'),
     path('pedir-hora/', pedir_hora, name='pedir_hora'), #<- pedir hora
     path('pedir-hora/listo/<int:idCita>/', cita_creada, name='cita_creada'), #<- pedir hora
     path('panel/cita/<int:idCita>/estado/',actualizar_estado_cita,name='actualizar_estado_cita'),
@@ -60,6 +62,20 @@ urlpatterns = [
     path('panel/convenios/solicitudes/<int:idSolicitudConvenio>/', panel_convenio_solicitud_detalle, name='panel_convenio_solicitud_detalle'),
     path('panel/convenios/retiros/', panel_convenios_retiros, name='panel_convenios_retiros'),
     path('panel/convenios/qr/<str:qr_token>/', panel_convenios_verificar_qr, name='panel_convenios_verificar_qr'),
+
+    # Módulo de Empresas Externas (pedidos grupales y recetas individuales)
+    path('empresas/', empresas_inicio, name='empresas_inicio'),
+    path('empresas/nuevo/', crear_pedido_empresarial, name='crear_pedido_empresarial'),
+    path('empresas/seguimiento/', seguimiento_pedido_empresa, name='seguimiento_pedido_empresa'),
+    path('empresas/pedido/<str:codigo>/', detalle_pedido_empresa, name='detalle_pedido_empresa'),
+    path('empresas/receta/<uuid:token_receta>/', subir_receta_trabajador, name='subir_receta_trabajador'),
+    path('panel/empresas/', panel_empresas_lista, name='panel_empresas_lista'),
+    path('panel/empresas/<str:codigo>/', panel_empresa_detalle, name='panel_empresa_detalle'),
+
+    # Módulo de Garantías
+    path('garantias/', garantias_publico, name='garantias_publico'),
+    path('garantias/reclamo/<str:codigo>/', solicitar_reclamo_garantia, name='solicitar_reclamo_garantia'),
+    path('panel/garantias/', panel_garantias, name='panel_garantias'),
 ]
 
 # Esto permite abrir las recetas subidas mientras se trabaja en el computador, O algo asi me explico el gepeto

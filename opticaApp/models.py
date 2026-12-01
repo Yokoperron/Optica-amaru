@@ -1,10 +1,30 @@
 from django.db import models
 from django.core.exceptions import ValidationError
+from django.utils.text import slugify
 
 
 class TipoLente(models.Model):
     idTipoLente = models.AutoField(primary_key=True)
     nombre = models.CharField(max_length=100)      # Ej: "Lentes de lectura", "Multifocales"
+    slug = models.SlugField(max_length=120, unique=True, null=True, blank=True)
+    descripcion = models.TextField(blank=True)
+    icono = models.CharField(max_length=20, blank=True, default='👓')
+    orden = models.PositiveIntegerField(default=0)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['orden', 'nombre']
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base = slugify(self.nombre) or f'tipo-{self.idTipoLente or "lente"}'
+            candidato = base
+            contador = 1
+            while TipoLente.objects.filter(slug=candidato).exclude(pk=self.pk).exists():
+                candidato = f'{base}-{contador}'
+                contador += 1
+            self.slug = candidato
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.nombre
@@ -151,6 +171,14 @@ class DatosBancarios(models.Model):
         return f'{self.banco} - {self.titular}'
 
 class ProductoLente(models.Model):
+    tipo_lente = models.ForeignKey(
+        TipoLente,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='productos',
+        verbose_name='Catálogo / Tipo de lente',
+    )
     nombre = models.CharField(max_length=150)
     marca = models.CharField(max_length=100)
     descripcion = models.TextField(blank=True)
@@ -158,6 +186,14 @@ class ProductoLente(models.Model):
     imagen = models.ImageField(upload_to='lentes/')
     stock = models.PositiveIntegerField(default=0)
     publicado = models.BooleanField(default=True)
+    garantia_meses = models.PositiveIntegerField(
+        default=6,
+        help_text='Duración de la garantía en meses (0 = sin garantía).',
+    )
+    cobertura_garantia = models.TextField(
+        blank=True,
+        default='Cubre defectos de fabricación en marco y cristales.',
+    )
 
     def __str__(self):
         return self.nombre
@@ -260,4 +296,11 @@ from opticaApp.models_convenios import (  # noqa: E402, F401
     NotificacionConvenio,
     SolicitudConvenio,
     VerificacionExternaConvenio,
+)
+
+from opticaApp.models_empresas import (  # noqa: E402, F401
+    DetallePedidoEmpresa,
+    Garantia,
+    PedidoEmpresarial,
+    ReclamoGarantia,
 )

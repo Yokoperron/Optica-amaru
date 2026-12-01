@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Nuevo pedido empresarial · Óptica Amaru{% endblock %}
+
+{% block contenido %}
+<div class="mb-4">
+    <a href="{% url 'empresas_inicio' %}" class="text-decoration-none">← Volver a Empresas</a>
+    <p class="etiqueta-azul mt-3">Pedido grupal B2B</p>
+    <h1>Solicitar lentes para trabajadores</h1>
+    <p class="text-secondary">
+        Completa los datos de tu empresa y agrega un bloque por cada trabajador con el lente elegido y su modalidad de receta.
+    </p>
+</div>
+
+{% if messages %}
+    {% for msg in messages %}
+        <div class="alert alert-{{ msg.tags|default:'danger' }}">{{ msg }}</div>
+    {% endfor %}
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" id="form-pedido-empresa">
+    {% csrf_token %}
+
+    <div class="tarjeta mb-4">
+        <h2 class="h5 mb-3">1. Datos de la empresa</h2>
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Razón social / Nombre empresa</label>
+                {{ form.empresa_nombre }}
+                {{ form.empresa_nombre.errors }}
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">RUT empresa</label>
+                {{ form.empresa_rut }}
+                {{ form.empresa_rut.errors }}
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Nombre de contacto</label>
+                {{ form.contacto_nombre }}
+                {{ form.contacto_nombre.errors }}
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Correo de contacto</label>
+                {{ form.contacto_correo }}
+                {{ form.contacto_correo.errors }}
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Teléfono de contacto</label>
+                {{ form.contacto_telefono }}
+                {{ form.contacto_telefono.errors }}
+            </div>
+            <div class="col-12">
+                <label class="form-label">Dirección de despacho o retiro</label>
+                {{ form.direccion_despacho }}
+                {{ form.direccion_despacho.errors }}
+            </div>
+            <div class="col-12">
+                <label class="form-label">Notas generales (opcional)</label>
+                {{ form.notas }}
+            </div>
+        </div>
+    </div>
+
+    <div class="tarjeta mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h2 class="h5 mb-0">2. Trabajadores y productos</h2>
+                <small class="text-secondary">Cada trabajador tendrá su propio seguimiento y enlace privado de receta si corresponde.</small>
+            </div>
+            <button type="button" class="btn btn-outline-primary btn-sm" id="btn-agregar-trabajador">
+                + Agregar trabajador
+            </button>
+        </div>
+
+        <div id="lista-trabajadores" class="d-flex flex-column gap-3">
+            <div class="border rounded p-3 bg-light trabajador-fila" data-index="0">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <strong class="trabajador-titulo">Trabajador #1</strong>
+                    <button type="button" class="btn btn-sm btn-outline-danger btn-quitar d-none">Quitar</button>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Nombre completo</label>
+                        <input type="text" name="trabajador_nombre" class="form-control" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">RUT trabajador</label>
+                        <input type="text" name="trabajador_rut" class="form-control" placeholder="12.345.678-9" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Correo (opcional)</label>
+                        <input type="email" name="trabajador_correo" class="form-control">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Cargo / Área</label>
+                        <input type="text" name="cargo_area" class="form-control" placeholder="Obra / Admin">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Producto del catálogo</label>
+                        <select name="producto_id" class="form-select" required>
+                            <option value="">Selecciona un lente...</option>
+                            {% for p in productos %}
+                                <option value="{{ p.id }}" {% if producto_preseleccionado_id == p.id|stringformat:"s" %}selected{% endif %}>
+                                    {% if p.tipo_lente %}[{{ p.tipo_lente.nombre }}] {% endif %}{{ p.nombre }} ({{ p.marca }}) - ${{ p.precio }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">¿Cómo entregará su receta?</label>
+                        <select name="modo_receta" class="form-select select-modo-receta">
+                            <option value="enlace_trabajador">El trabajador sube su receta por enlace privado</option>
+                            <option value="adjunta_empresa">Adjuntar receta ahora</option>
+                            <option value="evaluacion_optica">El trabajador agendará evaluación en óptica</option>
+                            <option value="sin_receta">Sin receta (lente neutro / seguridad)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <div class="form-check mb-2">
+                            <input type="checkbox" name="filtro_azul_0" class="form-check-input check-filtro" id="filtro_0">
+                            <label class="form-check-label" for="filtro_0">Filtro azul</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 caja-archivo-receta d-none">
+                        <label class="form-label">Archivo de receta (imagen o PDF)</label>
+                        <input type="file" name="receta_0" class="form-control input-archivo-receta" accept=".pdf,image/*">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Indicaciones ópticas (opcional)</label>
+                        <input type="text" name="indicaciones_opticas" class="form-control" placeholder="Ej: Lente bifocal / uso exterior">
+                    </div>
+                    <input type="hidden" name="trabajador_telefono" value="">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2">
+        <a href="{% url 'empresas_inicio' %}" class="btn btn-outline-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary btn-lg">Enviar pedido empresarial</button>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const contenedor = document.getElementById('lista-trabajadores');
+    const btnAgregar = document.getElementById('btn-agregar-trabajador');
+
+    function actualizarIndices() {
+        const filas = contenedor.querySelectorAll('.trabajador-fila');
+        filas.forEach((fila, idx) => {
+            fila.dataset.index = idx;
+            fila.querySelector('.trabajador-titulo').textContent = `Trabajador #${idx + 1}`;
+            const btnQuitar = fila.querySelector('.btn-quitar');
+            btnQuitar.classList.toggle('d-none', filas.length === 1);
+
+            const check = fila.querySelector('.check-filtro');
+            check.name = `filtro_azul_${idx}`;
+            check.id = `filtro_${idx}`;
+            fila.querySelector('.form-check-label').setAttribute('for', `filtro_${idx}`);
+
+            const archivo = fila.querySelector('.input-archivo-receta');
+            archivo.name = `receta_${idx}`;
+        });
+    }
+
+    function vincularEventosFila(fila) {
+        const selectModo = fila.querySelector('.select-modo-receta');
+        const cajaArchivo = fila.querySelector('.caja-archivo-receta');
+        const toggleArchivo = () => {
+            cajaArchivo.classList.toggle('d-none', selectModo.value !== 'adjunta_empresa');
+        };
+        selectModo.addEventListener('change', toggleArchivo);
+        toggleArchivo();
+
+        fila.querySelector('.btn-quitar').addEventListener('click', function () {
+            fila.remove();
+            actualizarIndices();
+        });
+    }
+
+    vincularEventosFila(contenedor.querySelector('.trabajador-fila'));
+
+    btnAgregar.addEventListener('click', function () {
+        const plantilla = contenedor.querySelector('.trabajador-fila');
+        const nueva = plantilla.cloneNode(true);
+        nueva.querySelectorAll('input').forEach(inp => {
+            if (inp.type === 'checkbox') {
+                inp.checked = false;
+            } else {
+                inp.value = '';
+            }
+        });
+        nueva.querySelectorAll('select').forEach(sel => {
+            sel.selectedIndex = 0;
+        });
+        contenedor.appendChild(nueva);
+        vincularEventosFila(nueva);
+        actualizarIndices();
+    });
+});
+</script>
+{% endblock %}

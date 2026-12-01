@@ -370,16 +370,22 @@ class ProductoLenteForm(forms.ModelForm):
     class Meta:
         model = ProductoLente
         fields = [
+            'tipo_lente',
             'nombre',
             'marca',
             'descripcion',
             'precio',
             'imagen',
             'stock',
-            'publicado'
+            'garantia_meses',
+            'cobertura_garantia',
+            'publicado',
         ]
 
         widgets = {
+            'tipo_lente': forms.Select(attrs={
+                'class': 'form-select',
+            }),
             'nombre': forms.TextInput(attrs={
                 'class': 'form-control',
                 'placeholder': 'Nombre del lente'
@@ -406,6 +412,16 @@ class ProductoLenteForm(forms.ModelForm):
                 'class': 'form-control',
                 'min': '0',
                 'placeholder': 'Cantidad disponible'
+            }),
+            'garantia_meses': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': '0',
+                'placeholder': 'Meses de garantía (ej: 6)'
+            }),
+            'cobertura_garantia': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 2,
+                'placeholder': 'Detalle de cobertura de la garantía'
             }),
             'publicado': forms.CheckboxInput(attrs={
                 'class': 'form-check-input'

@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Pedido {{ pedido.codigo }} · Panel Empresas{% endblock %}
+
+{% block contenido %}
+<div class="mb-4">
+    <a href="{% url 'panel_empresas_lista' %}" class="text-decoration-none">← Volver al listado de empresas</a>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3">
+        <div>
+            <p class="etiqueta-azul mb-1">Detalle corporativo</p>
+            <h1>{{ pedido.codigo }} · {{ pedido.empresa_nombre }}</h1>
+            <p class="text-secondary mb-0">RUT: {{ pedido.empresa_rut }} · Contacto: {{ pedido.contacto_nombre }} ({{ pedido.contacto_correo }} / {{ pedido.contacto_telefono }})</p>
+            <p class="text-secondary small">Despacho: {{ pedido.direccion_despacho }}</p>
+        </div>
+        <form method="post" class="d-flex gap-2 align-items-center">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="cambiar_estado">
+            <select name="estado" class="form-select">
+                {% for clave, nombre in estados %}
+                    <option value="{{ clave }}" {% if pedido.estado == clave %}selected{% endif %}>{{ nombre }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary">Actualizar estado</button>
+        </form>
+    </div>
+</div>
+
+{% if messages %}
+    {% for msg in messages %}
+        <div class="alert alert-{{ msg.tags|default:'info' }}">{{ msg }}</div>
+    {% endfor %}
+{% endif %}
+
+<div class="alert alert-light border small mb-4">
+    Al marcar el pedido como <strong>Entregado</strong>, se activan automáticamente las garantías individuales de cada trabajador según los meses configurados en el producto.
+</div>
+
+<div class="tarjeta">
+    <h2 class="h5 mb-3">Trabajadores y validación de recetas</h2>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Trabajador</th>
+                    <th>Producto</th>
+                    <th>Receta</th>
+                    <th>Validación óptica</th>
+                    <th>Garantía</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>
+                        <strong>{{ item.trabajador_nombre }}</strong>
+                        <div class="small text-secondary">{{ item.trabajador_rut }}</div>
+                        {% if item.indicaciones_opticas %}
+                            <div class="small text-muted">{{ item.indicaciones_opticas }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {{ item.producto.nombre|default:"Por definir" }}
+                        <div class="small text-secondary">${{ item.precio_unitario }}{% if item.filtro_azul %} · Filtro azul{% endif %}</div>
+                    </td>
+                    <td>
+                        <div class="small mb-1">{{ item.get_modo_receta_display }}</div>
+                        {% if item.receta %}
+                            <a href="{{ item.receta.url }}" target="_blank" class="btn btn-sm btn-outline-success">Ver archivo receta</a>
+                        {% else %}
+                            <span class="badge bg-secondary">{{ item.get_estado_receta_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form method="post" class="d-flex flex-column gap-1">
+                            {% csrf_token %}
+                            <input type="hidden" name="accion" value="validar_receta">
+                            <input type="hidden" name="id_detalle" value="{{ item.idDetalle }}">
+                            <select name="estado_receta" class="form-select form-select-sm">
+                                {% for clave, nombre in estados_receta %}
+                                    <option value="{{ clave }}" {% if item.estado_receta == clave %}selected{% endif %}>{{ nombre }}</option>
+                                {% endfor %}
+                            </select>
+                            <input type="text" name="observacion_receta" value="{{ item.observacion_receta }}" class="form-control form-control-sm" placeholder="Observación">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Guardar</button>
+                        </form>
+                    </td>
+                    <td>
+                        {% for gar in item.garantias.all %}
+                            <span class="badge bg-info text-dark">{{ gar.codigo }}</span>
+                            <div class="small text-secondary">Vence: {{ gar.fecha_vencimiento|date:"d/m/Y" }}</div>
+                        {% empty %}
+                            <span class="text-secondary small">Al entregar</span>
+                        {% endfor %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

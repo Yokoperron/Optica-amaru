@@ -42,6 +42,18 @@
                     </li>
 
                     <li class="nav-item">
+                        <a class="nav-link" href="{% url 'empresas_inicio' %}">
+                            Empresas
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'garantias_publico' %}">
+                            Garantías
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
                         <a class="nav-link" href="{% url 'consultar_estado' %}">
                             Consultar estado
                         </a>
@@ -94,12 +106,58 @@
         <section class="catalogo-contenido">
             <div class="container">
 
-                <div class="catalogo-barra">
+                <div class="catalogo-barra d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
                     <div>
-                        <h2>Nuestros productos</h2>
-                        <p>Conoce los modelos disponibles en nuestra óptica.</p>
+                        {% if tipo_actual %}
+                            <span class="badge bg-primary-subtle text-primary mb-2">Catálogo específico</span>
+                            <h2>{{ tipo_actual.icono }} {{ tipo_actual.nombre }}</h2>
+                            <p class="mb-0">{{ tipo_actual.descripcion|default:"Modelos seleccionados para esta categoría." }}</p>
+                        {% elif es_otros %}
+                            <h2>Otros modelos</h2>
+                            <p class="mb-0">Lentes sin categoría específica asignada.</p>
+                        {% else %}
+                            <h2>Catálogos por tipo de lente</h2>
+                            <p class="mb-0">Explora cada tipo de lente en su catálogo separado o revisa todos los modelos.</p>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{% url 'catalogo' %}" class="btn btn-sm {% if not tipo_actual and not es_otros %}btn-primary{% else %}btn-outline-secondary{% endif %}">Todos</a>
+                        {% for tipo in tipos %}
+                            {% if tipo.slug %}
+                            <a href="{% url 'catalogo_por_tipo' tipo.slug %}"
+                               class="btn btn-sm {% if tipo_actual and tipo_actual.pk == tipo.pk %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                                {{ tipo.icono }} {{ tipo.nombre }} ({{ tipo.total_productos }})
+                            </a>
+                            {% endif %}
+                        {% endfor %}
+                        {% if sin_categoria_count %}
+                            <a href="{% url 'catalogo_por_tipo' 'otros' %}" class="btn btn-sm {% if es_otros %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                                Otros ({{ sin_categoria_count }})
+                            </a>
+                        {% endif %}
                     </div>
                 </div>
+
+                {% if not tipo_actual and not es_otros and tipos %}
+                <div class="row g-3 mb-4">
+                    {% for tipo in tipos %}
+                    {% if tipo.slug %}
+                    <div class="col-md-4 col-lg-3">
+                        <a href="{% url 'catalogo_por_tipo' tipo.slug %}" class="text-decoration-none">
+                            <div class="card h-100 shadow-sm border-0">
+                                <div class="card-body">
+                                    <div class="fs-2 mb-2">{{ tipo.icono|default:"👓" }}</div>
+                                    <h3 class="h5 text-dark mb-1">{{ tipo.nombre }}</h3>
+                                    <p class="text-secondary small mb-2">{{ tipo.descripcion|default:"Ver catálogo exclusivo de esta línea."|truncatewords:14 }}</p>
+                                    <span class="badge bg-light text-dark border">{{ tipo.total_productos }} modelo(s) →</span>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                {% endif %}
 
                 <div class="catalogo-grid">
 
@@ -126,7 +184,7 @@
                         <div class="producto-informacion">
 
                             <span class="producto-marca">
-                                {{ lente.marca }}
+                                {{ lente.marca }}{% if lente.tipo_lente %} · {{ lente.tipo_lente.nombre }}{% endif %}
                             </span>
 
                             <h3>
@@ -134,6 +192,13 @@
                                     {{ lente.nombre }}
                                 </a>
                             </h3>
+                            {% if lente.garantia_meses %}
+                            <div class="mb-2">
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                    Garantía {{ lente.garantia_meses }} meses
+                                </span>
+                            </div>
+                            {% endif %}
 
                             <div class="producto-pie">
 
@@ -142,12 +207,18 @@
                                     <strong>${{ lente.precio }}</strong>
                                 </div>
 
-                                <a href="{% url 'solicitar_producto' lente.id %}"
-                                   class="producto-boton"
-                                   aria-label="Solicitar {{ lente.nombre }}">
-                                    <span>Solicitar</span>
-                                    <span aria-hidden="true">→</span>
-                                </a>
+                                <div class="d-flex flex-column gap-1 align-items-end">
+                                    <a href="{% url 'solicitar_producto' lente.id %}"
+                                       class="producto-boton"
+                                       aria-label="Solicitar {{ lente.nombre }}">
+                                        <span>Solicitar</span>
+                                        <span aria-hidden="true">→</span>
+                                    </a>
+                                    <a href="{% url 'crear_pedido_empresarial' %}?producto={{ lente.id }}"
+                                       class="small text-decoration-none text-secondary">
+                                        Pedir para empresa
+                                    </a>
+                                </div>
 
                             </div>
 
