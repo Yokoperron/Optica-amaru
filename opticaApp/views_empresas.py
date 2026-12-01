@@ -218,7 +218,7 @@ def subir_receta_trabajador(request, token_receta):
 # ==========================================
 
 @login_required
-@permission_required('opticaApp.view_solicitud', raise_exception=True)
+@permission_required('opticaApp.manage_pedidoempresarial', raise_exception=True)
 def panel_empresas_lista(request):
     estado_filtro = request.GET.get('estado', '').strip()
     pedidos = PedidoEmpresarial.objects.prefetch_related('items').all()
@@ -232,7 +232,7 @@ def panel_empresas_lista(request):
 
 
 @login_required
-@permission_required('opticaApp.view_solicitud', raise_exception=True)
+@permission_required('opticaApp.manage_pedidoempresarial', raise_exception=True)
 def panel_empresa_detalle(request, codigo):
     pedido = get_object_or_404(PedidoEmpresarial, codigo=codigo.upper())
     if request.method == 'POST':
@@ -338,7 +338,7 @@ def solicitar_reclamo_garantia(request, codigo):
 
 
 @login_required
-@permission_required('opticaApp.view_solicitud', raise_exception=True)
+@permission_required('opticaApp.manage_garantia', raise_exception=True)
 def panel_garantias(request):
     if request.method == 'POST':
         accion = request.POST.get('accion', '')

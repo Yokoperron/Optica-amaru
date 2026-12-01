@@ -73,8 +73,8 @@ class EmpresasYGarantiasTests(TestCase):
             publicado=True,
         )
         self.staff = User.objects.create_user(username='optico', password='Password123!', is_staff=True)
-        perm = Permission.objects.get(codename='view_solicitud')
-        self.staff.user_permissions.add(perm)
+        for codename in ('manage_pedidoempresarial', 'manage_garantia'):
+            self.staff.user_permissions.add(Permission.objects.get(codename=codename))
 
     def test_flujo_completo_empresa_receta_y_garantia(self):
         resp = self.client.post(
