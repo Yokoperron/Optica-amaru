@@ -1,3 +1,4 @@
+
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
@@ -110,7 +111,7 @@
                     <div>
                         {% if tipo_actual %}
                             <span class="badge bg-primary-subtle text-primary mb-2">Catálogo específico</span>
-                            <h2>{{ tipo_actual.icono }} {{ tipo_actual.nombre }}</h2>
+                            <h2>👓 {{ tipo_actual.nombre }}</h2>
                             <p class="mb-0">{{ tipo_actual.descripcion|default:"Modelos seleccionados para esta categoría." }}</p>
                         {% elif es_otros %}
                             <h2>Otros modelos</h2>
@@ -126,7 +127,7 @@
                             {% if tipo.slug %}
                             <a href="{% url 'catalogo_por_tipo' tipo.slug %}"
                                class="btn btn-sm {% if tipo_actual and tipo_actual.pk == tipo.pk %}btn-primary{% else %}btn-outline-primary{% endif %}">
-                                {{ tipo.icono }} {{ tipo.nombre }} ({{ tipo.total_productos }})
+                                👓 {{ tipo.nombre }} ({{ tipo.total_productos }})
                             </a>
                             {% endif %}
                         {% endfor %}
@@ -146,7 +147,7 @@
                         <a href="{% url 'catalogo_por_tipo' tipo.slug %}" class="text-decoration-none">
                             <div class="card h-100 shadow-sm border-0">
                                 <div class="card-body">
-                                    <div class="fs-2 mb-2">{{ tipo.icono|default:"👓" }}</div>
+                                    <div class="fs-2 mb-2">👓</div>
                                     <h3 class="h5 text-dark mb-1">{{ tipo.nombre }}</h3>
                                     <p class="text-secondary small mb-2">{{ tipo.descripcion|default:"Ver catálogo exclusivo de esta línea."|truncatewords:14 }}</p>
                                     <span class="badge bg-light text-dark border">{{ tipo.total_productos }} modelo(s) →</span>
@@ -192,6 +193,7 @@
                                     {{ lente.nombre }}
                                 </a>
                             </h3>
+
                             {% if lente.garantia_meses %}
                             <div class="mb-2">
                                 <span class="badge bg-success-subtle text-success border border-success-subtle">
@@ -235,43 +237,42 @@
                     </div>
 
                     {% endfor %}
-                    
 
-<!-- Solicitud de marco personalizado -->
-<article class="producto-card producto-personalizado">
+                    <!-- Solicitud de marco personalizado -->
+                    <article class="producto-card producto-personalizado">
 
-    <div class="producto-imagen d-flex flex-column align-items-center justify-content-center p-4">
-        <span style="font-size: 4rem;">👓</span>
-        <span class="fw-semibold">¿Buscas otro modelo?</span>
-    </div>
+                        <div class="producto-imagen d-flex flex-column align-items-center justify-content-center p-4">
+                            <span style="font-size: 4rem;">👓</span>
+                            <span class="fw-semibold">¿Buscas otro modelo?</span>
+                        </div>
 
-    <div class="producto-informacion">
+                        <div class="producto-informacion">
 
-        <span class="producto-marca">SOLICITUD ESPECIAL</span>
+                            <span class="producto-marca">SOLICITUD ESPECIAL</span>
 
-        <h3>Un marco diferente</h3>
+                            <h3>Un marco diferente</h3>
 
-        <p>
-            ¿No encontraste el modelo que buscas?
-            Cuéntanos qué necesitas y te ayudaremos.
-        </p>
+                            <p>
+                                ¿No encontraste el modelo que buscas?
+                                Cuéntanos qué necesitas y te ayudaremos.
+                            </p>
 
-        <div class="producto-pie">
-            <div class="producto-precio">
-                <small>Atención</small>
-                <strong>Personalizada</strong>
-            </div>
+                            <div class="producto-pie">
+                                <div class="producto-precio">
+                                    <small>Atención</small>
+                                    <strong>Personalizada</strong>
+                                </div>
 
-            <a href="{% url 'solicitar' %}"
-               class="producto-boton">
-                <span>Solicitar</span>
-                <span aria-hidden="true">→</span>
-            </a>
-        </div>
+                                <a href="{% url 'solicitar' %}"
+                                   class="producto-boton">
+                                    <span>Solicitar</span>
+                                    <span aria-hidden="true">→</span>
+                                </a>
+                            </div>
 
-    </div>
+                        </div>
 
-</article>
+                    </article>
 
                 </div>
 
