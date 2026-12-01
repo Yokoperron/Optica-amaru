@@ -1,4 +1,5 @@
-<img width="680" height="671" alt="image" src="https://github.com/user-attachments/assets/9a7c9bcd-1fdb-47a4-b7ca-b91a90e1a878" />
+<img width="2076" height="2048" alt="logito" src="https://github.com/user-attachments/assets/705213ab-543c-48c4-9b6b-f16e15178c35" />
+
 
 
 pip install Pilow --> para imagenes
