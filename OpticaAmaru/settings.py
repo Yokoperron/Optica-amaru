@@ -1,3 +1,4 @@
+
 """
 Django settings for OpticaAmaru project.
 
@@ -22,7 +23,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-(%_!m@g_bw9)z-t=9lbvsg9jdy1n!584l^ak#8wx*yv0m=_2#0"
+SECRET_KEY = os.getenv("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = not bool(os.environ.get("RENDER"))
@@ -31,6 +32,10 @@ ALLOWED_HOSTS = [
     "optica-amaru.onrender.com",
     "localhost",
     "127.0.0.1",
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://optica-amaru.onrender.com",
 ]
 
 
@@ -179,7 +184,7 @@ STORAGES = {
         'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage',
     },
     'staticfiles': {
-        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
     },
 }
 
