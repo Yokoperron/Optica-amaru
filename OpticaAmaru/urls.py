@@ -38,6 +38,7 @@ urlpatterns = [
     path('panel/pago/<int:idPago>/revisar/',revisar_pago,name='revisar_pago'),
     path('panel/banners',administrar_banners, name='administrar_banners'),
     path('panel/usuarios/', gestion_usuarios, name='gestion_usuarios'),
+    path('panel/usuarios/nuevo/', crear_usuario, name='crear_usuario'),
 
     # Módulo de Convenios Digitales (público, verificación externa y beneficiario)
     path('convenios/', convenios_publico, name='convenios_publico'),

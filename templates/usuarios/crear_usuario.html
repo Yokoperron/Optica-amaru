@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block titulo %}Nuevo usuario{% endblock %}
+
+{% block contenido %}
+{# Enlace para volver a la lista sin guardar nada #}
+<p class="mb-3">
+    <a href="{% url 'gestion_usuarios' %}" class="fw-semibold text-decoration-none">← Volver a usuarios y roles</a>
+</p>
+
+<div class="mx-auto" style="max-width: 640px;">
+    <form method="post" class="tarjeta" novalidate>
+        {# Protección obligatoria de Django para formularios que envían datos (POST) #}
+        {% csrf_token %}
+
+        <h1 class="h3 mb-3">Nuevo usuario del personal</h1>
+
+        {# Errores generales del formulario, que no pertenecen a un campo en particular #}
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        {# Dibuja cada campo del formulario: etiqueta, campo, ayuda y errores #}
+        {% for campo in form %}
+        <div class="mb-3">
+            <label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+            {{ campo }}
+            {% if campo.help_text %}
+                <div class="form-text">{{ campo.help_text|safe }}</div>
+            {% endif %}
+            {% for error in campo.errors %}
+                <div class="text-danger small mt-1">{{ error }}</div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+
+        <button type="submit" class="btn btn-primary w-100">Crear usuario</button>
+    </form>
+</div>
+{% endblock %}

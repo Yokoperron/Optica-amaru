@@ -3,7 +3,21 @@
 
 {% block contenido %}
 {# Pantalla de gestión del personal: solo la ve la superusuaria #}
-<h1 class="h2 mb-3">Personal y roles</h1>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h2 mb-0">Personal y roles</h1>
+    {# Lleva al formulario para crear una persona nueva #}
+    <a href="{% url 'crear_usuario' %}" class="btn btn-primary">+ Nuevo usuario</a>
+</div>
+
+{# Avisos de una sola vez (por ejemplo, "Usuario creado correctamente") #}
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'success' %}alert-success{% else %}alert-info{% endif %} mb-3">
+            {{ message }}
+        </div>
+    {% endfor %}
+{% endif %}
 
 <div class="tarjeta">
     <table class="table align-middle mb-0">
