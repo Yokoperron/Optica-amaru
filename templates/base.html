@@ -51,8 +51,10 @@
                     {% if perms.opticaApp.view_solicitudconvenio or perms.opticaApp.manage_convenio %}
                     <li class="nav-item"><a class="nav-link" href="{% url 'panel_convenios_dashboard' %}">Panel convenios</a></li>
                     {% endif %}
-                    {% if perms.opticaApp.view_solicitud %}
+                    {% if perms.opticaApp.manage_pedidoempresarial %}
                     <li class="nav-item"><a class="nav-link" href="{% url 'panel_empresas_lista' %}">Empresas (Panel)</a></li>
+                    {% endif %}
+                    {% if perms.opticaApp.manage_garantia %}
                     <li class="nav-item"><a class="nav-link" href="{% url 'panel_garantias' %}">Garantías (Panel)</a></li>
                     {% endif %}
                     {% if perms.opticaApp.deliver_solicitudconvenio %}
