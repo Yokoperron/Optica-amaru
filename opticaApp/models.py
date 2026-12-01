@@ -8,7 +8,7 @@ class TipoLente(models.Model):
     nombre = models.CharField(max_length=100)      # Ej: "Lentes de lectura", "Multifocales"
     slug = models.SlugField(max_length=120, unique=True, null=True, blank=True)
     descripcion = models.TextField(blank=True)
-    icono = models.CharField(max_length=20, blank=True, default='👓')
+    icono = models.CharField(max_length=20, blank=True, default='glasses')
     orden = models.PositiveIntegerField(default=0)
     activo = models.BooleanField(default=True)
 
