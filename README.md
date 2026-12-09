@@ -1,4 +1,3 @@
-<img width="2076" height="2048" alt="logito" src="https://github.com/user-attachments/assets/705213ab-543c-48c4-9b6b-f16e15178c35" />
 
 
 
