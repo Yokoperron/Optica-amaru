@@ -32,38 +32,63 @@
                     <li class="nav-item"><a class="nav-link" href="{% url 'garantias_publico' %}">Garantías</a></li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'convenios_publico' %}">Convenios</a></li>
 
-                    {# "Personal" lo ve quien no ha iniciado sesión (para entrar) o quien puede ver solicitudes #}
-                    {% if not user.is_authenticated or perms.opticaApp.view_solicitud %}
-                    <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'lista_solicitudes' or request.resolver_match.url_name == 'detalle_solicitud' %}activo{% endif %}" href="{% url 'lista_solicitudes' %}">Personal</a></li>
+                    {# Quien no ha iniciado sesión ve "Personal" para entrar #}
+                    {% if not user.is_authenticated %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'lista_solicitudes' %}">Personal</a></li>
                     {% endif %}
 
-                    {# Calendario: solo con permiso para ver citas (administradora) #}
-                    {% if perms.opticaApp.view_cita %}
-                    <li class="nav-item"><a class="nav-link" href="{% url 'calendario_admin' %}">Calendario</a></li>
-                    {% endif %}
+                    {# Quien ya inició sesión ve un solo botón "Gestión" con todo lo del personal.     #}
+                    {# Así el menú de clientes y el del personal no se mezclan. Cada enlace aparece     #}
+                    {# solo si el rol tiene el permiso (la seguridad real está en las vistas).           #}
+                    {% if user.is_authenticated %}
+                    <li class="nav-item d-none d-md-flex align-items-center"><span class="nav-sep"></span></li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle {% if request.path|slice:':7' == '/panel/' %}activo{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Gestión</a>
+                        <ul class="dropdown-menu dropdown-menu-end">
 
-                    {# Horario: solo con permiso para modificar el horario de atención #}
-                    {% if perms.opticaApp.change_horarioatencion %}
-                    <li class="nav-item"><a class="nav-link" href="{% url 'editar_horario' %}">Horario</a></li>
-                    {% endif %}
+                            {% if perms.opticaApp.view_solicitud or perms.opticaApp.view_cita or perms.opticaApp.change_horarioatencion %}
+                            <li><h6 class="dropdown-header">Atención al cliente</h6></li>
+                            {% if perms.opticaApp.view_solicitud %}
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'lista_solicitudes' or request.resolver_match.url_name == 'detalle_solicitud' %}activo{% endif %}" href="{% url 'lista_solicitudes' %}">Panel de gestión</a></li>
+                            {% endif %}
+                            {% if perms.opticaApp.view_cita %}
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'calendario_admin' %}activo{% endif %}" href="{% url 'calendario_admin' %}">Calendario de citas</a></li>
+                            {% endif %}
+                            {% if perms.opticaApp.change_horarioatencion %}
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'editar_horario' %}activo{% endif %}" href="{% url 'editar_horario' %}">Horario de atención</a></li>
+                            {% endif %}
+                            {% endif %}
 
-                    {# Convenios (personal): panel y retiros, solo con los permisos de convenios #}
-                    {% if perms.opticaApp.view_solicitudconvenio or perms.opticaApp.manage_convenio %}
-                    <li class="nav-item"><a class="nav-link" href="{% url 'panel_convenios_dashboard' %}">Panel convenios</a></li>
-                    {% endif %}
-                    {% if perms.opticaApp.manage_pedidoempresarial %}
-                    <li class="nav-item"><a class="nav-link" href="{% url 'panel_empresas_lista' %}">Empresas (Panel)</a></li>
-                    {% endif %}
-                    {% if perms.opticaApp.manage_garantia %}
-                    <li class="nav-item"><a class="nav-link" href="{% url 'panel_garantias' %}">Garantías (Panel)</a></li>
-                    {% endif %}
-                    {% if perms.opticaApp.deliver_solicitudconvenio %}
-                    <li class="nav-item"><a class="nav-link" href="{% url 'panel_convenios_retiros' %}">Retiros QR</a></li>
-                    {% endif %}
+                            {% if perms.opticaApp.view_solicitudconvenio or perms.opticaApp.manage_convenio or perms.opticaApp.deliver_solicitudconvenio or perms.opticaApp.manage_pedidoempresarial or perms.opticaApp.manage_garantia %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li><h6 class="dropdown-header">Convenios, empresas y garantías</h6></li>
+                            {% if perms.opticaApp.view_solicitudconvenio or perms.opticaApp.manage_convenio %}
+                            <li><a class="dropdown-item" href="{% url 'panel_convenios_dashboard' %}">Convenios</a></li>
+                            {% endif %}
+                            {% if perms.opticaApp.deliver_solicitudconvenio %}
+                            <li><a class="dropdown-item" href="{% url 'panel_convenios_retiros' %}">Retiros con QR</a></li>
+                            {% endif %}
+                            {% if perms.opticaApp.manage_pedidoempresarial %}
+                            <li><a class="dropdown-item" href="{% url 'panel_empresas_lista' %}">Pedidos de empresas</a></li>
+                            {% endif %}
+                            {% if perms.opticaApp.manage_garantia %}
+                            <li><a class="dropdown-item" href="{% url 'panel_garantias' %}">Garantías y reclamos</a></li>
+                            {% endif %}
+                            {% endif %}
 
-                    {# Usuarios y roles: solo la superusuaria (gerente) gestiona al personal #}
-                    {% if user.is_superuser %}
-                    <li class="nav-item"><a class="nav-link" href="{% url 'gestion_usuarios' %}">Usuarios y roles</a></li>
+                            {% if user.is_superuser or perms.opticaApp.change_bannerinicio %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li><h6 class="dropdown-header">Administración</h6></li>
+                            {% if perms.opticaApp.change_bannerinicio %}
+                            <li><a class="dropdown-item" href="{% url 'administrar_banners' %}">Portada del inicio</a></li>
+                            {% endif %}
+                            {% if user.is_superuser %}
+                            <li><a class="dropdown-item {% if request.resolver_match.url_name == 'gestion_usuarios' or request.resolver_match.url_name == 'crear_usuario' %}activo{% endif %}" href="{% url 'gestion_usuarios' %}">Usuarios y roles</a></li>
+                            {% endif %}
+                            {% endif %}
+
+                        </ul>
+                    </li>
                     {% endif %}
 
                     {# Cerrar sesión: cualquier usuario con sesión iniciada #}

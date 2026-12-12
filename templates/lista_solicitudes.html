@@ -55,118 +55,96 @@
 
 </div>
 
-{# 1. Accesos de administración: catálogo (view_productolente) y citas (view_cita). #}
-{#    Si el rol no tiene ninguno de los dos, se oculta también el título.           #}
-<!-- Accesos de gestión -->
- {% if perms.opticaApp.view_productolente or perms.opticaApp.view_cita %}
-<h2 class="mt-5 mb-3">Administración de la óptica</h2>
-
-<div class="row g-3 mb-5">
-
-    {# Tarjeta del catálogo: solo con permiso para ver productos #}
-    {% if perms.opticaApp.view_productolente %}
-    <div class="col-md-6">
-        <div class="tarjeta h-100">
-            <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="icono-gestion">👓</div>
-                <div>
-                    <h3 class="h5 mb-1">Catálogo de lentes</h3>
-                    <p class="text-secondary small mb-0">
-                        Administra los productos de la óptica.
-                    </p>
-                </div>
-            </div>
-
-            <ul class="small text-secondary">
-                <li>Agregar nuevos lentes.</li>
-                <li>Modificar marcas y precios.</li>
-                <li>Actualizar stock y publicación.</li>
-                <li>Administrar fotografías.</li>
-            </ul>
-
-            <a href="{% url 'admin:opticaApp_productolente_changelist' %}"
-               class="btn btn-primary mt-auto">
-                Administrar lentes →
-            </a>
-        </div>
-    </div>
-    {% endif %}
-
-    {# Tarjeta de citas: solo con permiso para ver citas (administradora) #}
+{# Accesos rápidos: reemplazan a las tarjetas grandes. Cada uno aparece solo si el rol tiene el permiso. #}
+<div class="accesos-rapidos my-4">
+    <span class="etiqueta">Ir a</span>
+    <a href="#solicitudes" class="btn btn-suave btn-sm">Solicitudes de lentes</a>
+    {% if perms.opticaApp.change_pagosolicitud %}<a href="#comprobantes-pago" class="btn btn-suave btn-sm">Comprobantes de pago</a>{% endif %}
+    {% if perms.opticaApp.view_productolente %}<a href="#catalogo-lentes" class="btn btn-suave btn-sm">Catálogo de lentes</a>{% endif %}
     {% if perms.opticaApp.view_cita %}
-    <div class="col-md-6">
-        <div class="tarjeta h-100">
-            <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="icono-gestion">📅</div>
-                <div>
-                    <h3 class="h5 mb-1">Solicitudes de horas</h3>
-                    <p class="text-secondary small mb-0">
-                        Gestiona las citas solicitadas por los clientes.
-                    </p>
-                </div>
-            </div>
-
-            <ul class="small text-secondary">
-                <li>Consultar fechas y horarios.</li>
-                <li>Revisar los datos de los clientes.</li>
-                <li>Consultar el motivo de atención.</li>
-                <li>Confirmar, cancelar o marcar citas realizadas.</li>
-            </ul>
-
-            <a href="{% url 'admin:opticaApp_cita_changelist' %}"
-               class="btn btn-primary mt-auto">
-                Administrar horas →
-            </a>
-        </div>
-    </div>
+    <a href="#reservas-horas" class="btn btn-suave btn-sm">Reservas de horas</a>
+    <a href="{% url 'calendario_admin' %}" class="btn btn-suave btn-sm">Calendario</a>
     {% endif %}
+    {% if perms.opticaApp.view_solicitudconvenio or perms.opticaApp.manage_convenio %}<a href="{% url 'panel_convenios_dashboard' %}" class="btn btn-suave btn-sm">Convenios</a>{% endif %}
+    {% if perms.opticaApp.deliver_solicitudconvenio %}<a href="{% url 'panel_convenios_retiros' %}" class="btn btn-suave btn-sm">Retiros QR</a>{% endif %}
+    {% if perms.opticaApp.change_bannerinicio %}<a href="{% url 'administrar_banners' %}" class="btn btn-suave btn-sm">Portada del inicio</a>{% endif %}
+</div>
 
-    <div class="col-md-6">
-        <div class="tarjeta h-100">
-            <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="icono-gestion">🤝</div>
-                <div>
-                    <h3 class="h5 mb-1">Convenios Digitales</h3>
-                    <p class="text-secondary small mb-0">
-                        Administra convenios, acreditaciones y retiros con QR.
-                    </p>
-                </div>
-            </div>
+{# Solicitudes de lentes: esta pantalla ya exige view_solicitud en views.py, #}
+{# por eso aquí no hace falta un {% if %} adicional.                         #}
+<!-- Solicitudes de lentes -->
+<h2 class="mb-3" id="solicitudes">Solicitudes de lentes</h2>
 
-            <ul class="small text-secondary">
-                <li>Configurar convenios, beneficios y padrón interno.</li>
-                <li>Validar acreditaciones y emitir autorizaciones QR.</li>
-                <li>Registrar entregas presenciales con verificación digital.</li>
-            </ul>
-
-            <div class="d-flex flex-wrap gap-2 mt-auto">
-                <a href="{% url 'panel_convenios_dashboard' %}" class="btn btn-primary">
-                    Panel de convenios →
-                </a>
-                <a href="{% url 'panel_convenios_retiros' %}" class="btn btn-suave">
-                    Retiros QR
-                </a>
-            </div>
-        </div>
+<form method="get" class="row g-2 mb-3">
+    <div class="col">
+        <input type="search" name="q" value="{{ q }}"
+               class="form-control"
+               placeholder="Buscar por RUT, código o nombre">
     </div>
+
+    <div class="col-auto">
+        <button class="btn btn-primary" type="submit">Buscar</button>
+    </div>
+</form>
+
+<div class="tabla table-responsive">
+
+    <table class="table table-hover align-middle">
+
+        <thead>
+            <tr>
+                <th>Código</th>
+                <th>Cliente</th>
+                <th>RUT</th>
+                <th>Solicitud</th>
+                <th>Estado</th>
+                <th>Entrega</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for s in solicitudes %}
+            <tr>
+                <td>
+                    <a href="{% url 'detalle_solicitud' s.idSolicitud %}"
+                       class="fw-bold text-decoration-none">
+                        {{ s.folio }}
+                    </a>
+                </td>
+
+                <td>{{ s.cliente.nombre }}</td>
+                <td>{{ s.cliente.rut_oculto }}</td>
+                <td>{{ s.tipo.nombre }}</td>
+
+                <td>
+                    <span class="estado {% if s.estado.orden == 3 or s.estado.orden == 4 %}taller{% elif s.estado.orden >= 5 %}listo{% endif %}">
+                        {{ s.estado.nombre }}
+                    </span>
+                </td>
+
+                <td>{{ s.fecha_entrega|date:"d/m/Y" }}</td>
+            </tr>
+
+            {% empty %}
+            <tr>
+                <td colspan="6" class="text-center text-secondary py-5">
+                    No hay solicitudes que coincidan.
+                </td>
+            </tr>
+            {% endfor %}
+
+        </tbody>
+
+    </table>
 
 </div>
-{% endif %}
-
-{# 2. Portada: solo quien puede modificar los banners #}
-{% if perms.opticaApp.change_bannerinicio %}
-<h2 class="mt-5 mb-3">Administrar portada</h2>
-
-<a href="{% url 'administrar_banners' %}" class="btn btn-outline-primary">
-    Administrar Portada
-</a>
-{% endif %}
 
 {# 3. Comprobantes de pago: solo quien puede revisar pagos (son datos sensibles). #}
 {#    La vista revisar_pago también exige este permiso.                            #}
 {% if perms.opticaApp.change_pagosolicitud %}
 <!-- REVISION DE PAGOS -->
-<div class="gestion-seccion mt-5">
+<div class="gestion-seccion mt-5" id="comprobantes-pago">
 
     <p class="etiqueta-azul mb-1">Administración financiera</p>
     <h2>Comprobantes de pago</h2>
@@ -276,81 +254,11 @@
 {% endif %}
 
 
-{# Solicitudes de lentes: esta pantalla ya exige view_solicitud en views.py, #}
-{# por eso aquí no hace falta un {% if %} adicional.                         #}
-<!-- Solicitudes de lentes -->
-<h2 class="mb-3">Solicitudes de lentes</h2>
-
-<form method="get" class="row g-2 mb-3">
-    <div class="col">
-        <input type="search" name="q" value="{{ q }}"
-               class="form-control"
-               placeholder="Buscar por RUT, código o nombre">
-    </div>
-
-    <div class="col-auto">
-        <button class="btn btn-primary" type="submit">Buscar</button>
-    </div>
-</form>
-
-<div class="tabla table-responsive">
-
-    <table class="table table-hover align-middle">
-
-        <thead>
-            <tr>
-                <th>Código</th>
-                <th>Cliente</th>
-                <th>RUT</th>
-                <th>Solicitud</th>
-                <th>Estado</th>
-                <th>Entrega</th>
-            </tr>
-        </thead>
-
-        <tbody>
-
-            {% for s in solicitudes %}
-            <tr>
-                <td>
-                    <a href="{% url 'detalle_solicitud' s.idSolicitud %}"
-                       class="fw-bold text-decoration-none">
-                        {{ s.folio }}
-                    </a>
-                </td>
-
-                <td>{{ s.cliente.nombre }}</td>
-                <td>{{ s.cliente.rut_oculto }}</td>
-                <td>{{ s.tipo.nombre }}</td>
-
-                <td>
-                    <span class="estado {% if s.estado.orden == 3 or s.estado.orden == 4 %}taller{% elif s.estado.orden >= 5 %}listo{% endif %}">
-                        {{ s.estado.nombre }}
-                    </span>
-                </td>
-
-                <td>{{ s.fecha_entrega|date:"d/m/Y" }}</td>
-            </tr>
-
-            {% empty %}
-            <tr>
-                <td colspan="6" class="text-center text-secondary py-5">
-                    No hay solicitudes que coincidan.
-                </td>
-            </tr>
-            {% endfor %}
-
-        </tbody>
-
-    </table>
-
-</div>
-
 {# 4. Catálogo de lentes: se ve con view_productolente; #}
 {#    el botón "Agregar lente" solo con add_productolente. #}
 {% if perms.opticaApp.view_productolente %}
 <!-- CATÁLOGO DE LENTES -->
-<div class="gestion-seccion mt-5">
+<div class="gestion-seccion mt-5" id="catalogo-lentes">
 
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <div>
@@ -358,7 +266,7 @@
             <h2 class="mb-0">Catálogo de lentes</h2>
             <p class="text-secondary small mb-0">Productos registrados en la óptica.</p>
         </div>
-        <span class="badge text-bg-primary">{{ productos|length }} productos</span>
+        <span class="badge text-bg-primary">{{ productos|length }} producto{{ productos|length|pluralize }}</span>
         {% if perms.opticaApp.add_productolente %}
         <a href="{% url 'agregar_lente' %}" class="btn btn-primary">
             <span class="me-1">+</span> Agregar lente
@@ -375,6 +283,7 @@
                     <th>Precio</th>
                     <th>Stock</th>
                     <th>Publicación</th>
+                    {% if perms.opticaApp.change_productolente or perms.opticaApp.delete_productolente %}<th>Acciones</th>{% endif %}
                 </tr>
             </thead>
 
@@ -392,10 +301,26 @@
                             <span class="estado taller">No publicado</span>
                         {% endif %}
                     </td>
+                    {% if perms.opticaApp.change_productolente or perms.opticaApp.delete_productolente %}
+                    <td>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% if perms.opticaApp.change_productolente %}
+                            <a href="{% url 'editar_lente' lente.pk %}" class="btn btn-sm btn-outline-primary">Editar</a>
+                            {% endif %}
+                            {% if perms.opticaApp.delete_productolente %}
+                            <form method="post" action="{% url 'eliminar_lente' lente.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                        onclick="return confirm('¿Eliminar el lente {{ lente.nombre|escapejs }}? Esta acción no se puede deshacer.');">Eliminar</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                    {% endif %}
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="5" class="text-center text-secondary py-4">
+                    <td colspan="6" class="text-center text-secondary py-4">
                         No hay productos registrados.
                     </td>
                 </tr>
@@ -411,7 +336,7 @@
 {#    el selector de estado y el botón Guardar solo con change_cita.      #}
 {% if perms.opticaApp.view_cita %}
 <!-- RESERVAS DE HORAS -->
-<div class="gestion-seccion mt-5">
+<div class="gestion-seccion mt-5" id="reservas-horas">
 
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <div>
@@ -420,7 +345,7 @@
             <p class="text-secondary small mb-0">Reservas realizadas por los clientes.</p>
         </div>
         <div class="d-flex align-items-center gap-2">
-            <span class="badge text-bg-primary">{{ citas|length }} reservas</span>
+            <span class="badge text-bg-primary">{{ citas|length }} reserva{{ citas|length|pluralize }}</span>
             <a href="{% url 'calendario_admin' %}" class="btn btn-primary">Abrir calendario</a>
         </div>
     </div>
