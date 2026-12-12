@@ -837,25 +837,6 @@ def agregar_lente(request):
         'form': form
     })
 
-@login_required
-@permission_required('opticaApp.change_productolente', raise_exception=True)
-def editar_lente(request, pk):
-    lente = get_object_or_404(ProductoLente, pk=pk)
-
-    if request.method == 'POST':
-        form = ProductoLenteForm(request.POST, request.FILES, instance=lente)
-
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'El lente se actualizó correctamente.')
-            return redirect('lista_solicitudes')
-    else:
-        form = ProductoLenteForm(instance=lente)
-
-    return render(request, 'editar_lente.html', {
-        'form': form,
-        'lente': lente
-    })
 
 # ==========================================
 # CANCELACIÓN DE HORAS POR CLIENTES
