@@ -1429,3 +1429,78 @@ a {
 }
 
 
+/* ---- Menú del personal (botón "Gestión" con desplegable) ---- */
+.barra .nav-sep {
+    display: inline-block;
+    width: 1px;
+    height: 22px;
+    background: var(--linea);
+    margin: 0 .35rem;
+}
+.barra .dropdown-menu {
+    border: 1px solid var(--linea);
+    border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(15, 27, 51, .12);
+    padding: .5rem;
+    min-width: 16rem;
+}
+.barra .dropdown-header {
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--gris);
+    padding: .5rem .75rem .25rem;
+}
+.barra .dropdown-item {
+    border-radius: 8px;
+    padding: .45rem .75rem;
+    font-weight: 500;
+    color: var(--tinta);
+}
+.barra .dropdown-item:hover,
+.barra .dropdown-item:focus,
+.barra .dropdown-item.activo {
+    background: var(--celeste);
+    color: var(--azul-oscuro) !important;
+}
+.barra .dropdown-item.activo { font-weight: 600; }
+.barra .dropdown-divider {
+    border-color: var(--linea);
+    margin: .4rem .25rem;
+}
+
+.barra .nav-link.dropdown-toggle.activo,
+.barra .nav-link.dropdown-toggle.activo:hover,
+.barra .nav-link.dropdown-toggle.activo:focus,
+.barra .nav-link.dropdown-toggle.activo.show {
+    background: var(--azul);
+    color: #fff !important; /* gana sobre la regla global a:hover (naranja) */
+}
+.barra .nav-link.dropdown-toggle.show:not(.activo) {
+    background: #eef3fb;
+    color: var(--tinta) !important;
+}
+
+/* ---- Accesos rápidos del panel de gestión ---- */
+.accesos-rapidos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    padding: .75rem 1rem;
+    background: #fff;
+    border: 1px solid var(--linea);
+    border-radius: 14px;
+}
+.accesos-rapidos .etiqueta {
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--gris);
+    margin-right: .25rem;
+}
+#solicitudes, #comprobantes-pago, #catalogo-lentes, #reservas-horas {
+    scroll-margin-top: 90px; /* para que la barra de arriba no tape el título */
+}

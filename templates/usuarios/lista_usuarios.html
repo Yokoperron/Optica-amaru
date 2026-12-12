@@ -22,7 +22,7 @@
 <div class="tarjeta">
     <table class="table align-middle mb-0">
         <thead>
-            <tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th></tr>
+            <tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr>
         </thead>
         <tbody>
             {# Una fila por cada usuario que la vista envió en la variable "usuarios" #}
@@ -43,6 +43,22 @@
                         <span class="badge text-bg-success">Activo</span>
                     {% else %}
                         <span class="badge text-bg-secondary">Desactivado</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {# Gerencia y tu propia cuenta no se pueden desactivar #}
+                    {% if u.is_superuser or u == request.user %}
+                        <span class="text-muted">—</span>
+                    {% else %}
+                        <form method="post" action="{% url 'cambiar_estado_usuario' u.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            {% if u.is_active %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                        onclick="return confirm('¿Desactivar la cuenta de {{ u.username }}? No podrá iniciar sesión.');">Desactivar</button>
+                            {% else %}
+                                <button type="submit" class="btn btn-sm btn-outline-success">Reactivar</button>
+                            {% endif %}
+                        </form>
                     {% endif %}
                 </td>
             </tr>

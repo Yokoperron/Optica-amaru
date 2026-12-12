@@ -5,7 +5,8 @@ from functools import wraps #este import hace que su funcion envuelta conserve s
 from django.contrib.auth.decorators import login_required #revisa que haya una sesion iniciada
 from django.contrib.auth.models import User #la tabla de usuario del personal
 from django.core.exceptions import PermissionDenied # provoca el error 403
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
+from django.views.decorators.http import require_POST # solo acepta envios POST (botones con formulario)
 from .forms_usuarios import NuevoUsuarioForm
 from django.contrib import messages
 
@@ -45,3 +46,28 @@ def crear_usuario(request):
         form = NuevoUsuarioForm()
 
     return render(request, 'usuarios/crear_usuario.html', {'form': form})
+
+
+# vista 3 desactivar o reactivar una cuenta del personal
+
+@solo_superusuaria
+@require_POST # solo se puede usar apretando el boton, no escribiendo la direccion
+def cambiar_estado_usuario(request, pk):
+    usuario = get_object_or_404(User, pk=pk)
+
+    # Protecciones para que nadie se quede sin acceso por error
+    if usuario == request.user:
+        messages.error(request, 'No puedes desactivar tu propia cuenta.')
+        return redirect('gestion_usuarios')
+    if usuario.is_superuser:
+        messages.error(request, 'No se puede desactivar una cuenta de gerencia desde esta pantalla.')
+        return redirect('gestion_usuarios')
+
+    # Si estaba activo pasa a desactivado, y al reves. La cuenta no se borra.
+    usuario.is_active = not usuario.is_active
+    usuario.save(update_fields=['is_active'])
+    if usuario.is_active:
+        messages.success(request, f'La cuenta "{usuario.username}" fue reactivada.')
+    else:
+        messages.success(request, f'La cuenta "{usuario.username}" fue desactivada.')
+    return redirect('gestion_usuarios')

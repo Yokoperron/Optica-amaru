@@ -29,6 +29,8 @@ urlpatterns = [
     path('panel/api/horarios/<int:idHorario>/', api_eliminar_horario, name='api_eliminar_horario'),
     path('panel/api/citas/<int:idCita>/', api_actualizar_cita, name='api_actualizar_cita'),
     path('panel/agregar-lente/',agregar_lente,name='agregar_lente'),
+    path('panel/lente/<int:pk>/editar/', editar_lente, name='editar_lente'),
+    path('panel/lente/<int:pk>/eliminar/', eliminar_lente, name='eliminar_lente'),
     path('cancelar-hora',buscar_cita_cancelacion,name='buscar_cita_cancelacion'),
 
     # Personal (pide iniciar sesión)
@@ -41,6 +43,7 @@ urlpatterns = [
     path('panel/banners',administrar_banners, name='administrar_banners'),
     path('panel/usuarios/', gestion_usuarios, name='gestion_usuarios'),
     path('panel/usuarios/nuevo/', crear_usuario, name='crear_usuario'),
+    path('panel/usuarios/<int:pk>/estado/', cambiar_estado_usuario, name='cambiar_estado_usuario'),
 
     # Módulo de Convenios Digitales (público, verificación externa y beneficiario)
     path('convenios/', convenios_publico, name='convenios_publico'),

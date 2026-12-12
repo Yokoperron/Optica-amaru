@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block titulo %}Agregar lente · Óptica Amaru{% endblock %}
+{% block titulo %}{% if lente %}Editar lente{% else %}Agregar lente{% endif %} · Óptica Amaru{% endblock %}
 
 {% block contenido %}
 
@@ -12,9 +12,9 @@
 
     <div class="mt-4 mb-4">
         <p class="etiqueta-azul">Catálogo de productos</p>
-        <h1>Agregar nuevo lente</h1>
+        <h1>{% if lente %}Editar lente{% else %}Agregar nuevo lente{% endif %}</h1>
         <p class="text-secondary">
-            Completa los datos para incorporar un producto al catálogo.
+            {% if lente %}Modifica los datos del producto y guarda los cambios.{% else %}Completa los datos para incorporar un producto al catálogo.{% endif %}
         </p>
     </div>
 
@@ -84,7 +84,7 @@
                     {{ form.imagen }}
                     {{ form.imagen.errors }}
                     <small class="text-secondary">
-                        Selecciona una imagen del producto.
+                        {% if lente %}Deja este campo sin cambios para conservar la fotografía actual.{% else %}Selecciona una imagen del producto.{% endif %}
                     </small>
                 </div>
 
@@ -108,7 +108,7 @@
                 </a>
 
                 <button type="submit" class="btn btn-primary">
-                    Guardar producto
+                    {% if lente %}Guardar cambios{% else %}Guardar producto{% endif %}
                 </button>
             </div>
 
@@ -119,4 +119,3 @@
 </div>
 
 {% endblock %}
-```
