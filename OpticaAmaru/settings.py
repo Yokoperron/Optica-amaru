@@ -105,11 +105,11 @@ DATABASES = {
     # BASE DE DATOS EN LA NUBE: AIVEN
     "aiven": {
         "ENGINE": "django.db.backends.mysql",
-        "NAME": "optica_amaru",
+        "NAME": "defaultdb",
         "USER": "avnadmin",
         "PASSWORD": os.environ.get("AIVEN_DB_PASSWORD"),
-        "HOST": "mysql-21bc8203-diegocarmona7771-46d8.e.aivencloud.com",
-        "PORT": "11712",
+        "HOST": "mysql-335694d5-perroperritoperronxdepic-5f67.i.aivencloud.com",
+        "PORT": "14273",
         "OPTIONS": {
             "ssl": {
                 "ca": str(BASE_DIR / "ca.pem")
