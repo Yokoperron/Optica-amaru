@@ -1,5 +1,4 @@
-
-Django
+Django==4.2.30
 gunicorn
 mysqlclient
 Pillow
