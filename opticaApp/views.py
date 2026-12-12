@@ -837,57 +837,6 @@ def agregar_lente(request):
         'form': form
     })
 
-
-# editar un lente que ya existe en el catalogo
-@login_required
-@permission_required('opticaApp.change_productolente', raise_exception=True)
-def editar_lente(request, pk):
-    lente = get_object_or_404(ProductoLente, pk=pk)
-
-    if request.method == 'POST':
-        # instance=lente hace que el formulario modifique este lente en vez de crear uno nuevo
-        form = ProductoLenteForm(request.POST, request.FILES, instance=lente)
-        if form.is_valid():
-            form.save()
-            messages.success(request, f'El lente "{lente.nombre}" se actualizó correctamente.')
-            return redirect('lista_solicitudes')
-    else:
-        form = ProductoLenteForm(instance=lente)
-
-    # Se reutiliza la misma pantalla de agregar; "lente" le avisa que esta editando
-    return render(request, 'agregar_lente.html', {'form': form, 'lente': lente})
-
-
-# cuantas veces se uso un lente en solicitudes, pedidos de empresa, garantias o convenios
-def _usos_del_lente(lente):
-    total = 0
-    for relacion in lente._meta.related_objects:
-        manejador = getattr(lente, relacion.get_accessor_name())
-        total += manejador.count()
-    return total
-
-
-# eliminar un lente del catalogo (solo si nunca se uso)
-@login_required
-@permission_required('opticaApp.delete_productolente', raise_exception=True)
-@require_POST # solo funciona apretando el boton, no escribiendo la direccion
-def eliminar_lente(request, pk):
-    lente = get_object_or_404(ProductoLente, pk=pk)
-
-    # Si ya aparece en solicitudes u otros registros, borrarlo dejaria esos datos sin producto
-    if _usos_del_lente(lente) > 0:
-        messages.error(
-            request,
-            f'No se puede eliminar "{lente.nombre}" porque ya tiene solicitudes o registros asociados. '
-            'Edítalo y desmarca "Publicar este lente" para ocultarlo del catálogo.'
-        )
-        return redirect('lista_solicitudes')
-
-    nombre = lente.nombre
-    lente.delete()
-    messages.success(request, f'El lente "{nombre}" fue eliminado del catálogo.')
-    return redirect('lista_solicitudes')
-
 # ==========================================
 # CANCELACIÓN DE HORAS POR CLIENTES
 # ==========================================
