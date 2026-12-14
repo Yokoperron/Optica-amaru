@@ -1,0 +1,19 @@
+ÓPTICA AMARU · PEDIDO EMPRESARIAL
+
+Hola {{ pedido.contacto_nombre }},
+
+{{ mensaje }}
+
+- Pedido: {{ pedido.codigo }}
+- Empresa: {{ pedido.empresa_nombre }} ({{ pedido.empresa_rut }})
+- Trabajadores: {{ pedido.total_items }}
+- Estado: {{ pedido.get_estado_display }}
+
+Guarda este código: {{ pedido.codigo }}. Para ver el pedido desde cualquier equipo necesitas el código y el RUT de la empresa.
+Enlace directo (privado, no lo compartas): {{ url_pedido }}
+{% if pendiente_pago %}
+Para comenzar con tu pedido debes pagar por transferencia bancaria y subir el comprobante. Hazlo aquí: {{ url_pago }}
+{% endif %}{% if entregado %}
+Las garantías de tus trabajadores ya están activas. Para consultarlas ingresa el código {{ pedido.codigo }} y el RUT de la empresa en: {{ url_garantias }}
+{% endif %}
+Óptica Amaru

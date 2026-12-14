@@ -1,8 +1,13 @@
+import base64
+import binascii
+
 from django import forms
+from django.core.files.base import ContentFile
 from django.utils.text import slugify
 
 from opticaApp.forms import rut_valido
 from opticaApp.models import ProductoLente, TipoLente
+from opticaApp.tratamientos import TRATAMIENTOS
 from opticaApp.models_convenios import (
     BeneficiarioPadronConvenio,
     ContactoVerificadorConvenio,
@@ -81,6 +86,9 @@ class SolicitudConvenioForm(forms.Form):
         }),
     )
     filtro_azul = forms.BooleanField(label='Agregar filtro de luz azul', required=False)
+    tratamientos = forms.MultipleChoiceField(
+        label='Tratamientos del lente', required=False,
+        choices=TRATAMIENTOS, widget=forms.CheckboxSelectMultiple)
 
     codigo_beneficiario_declarado = forms.CharField(
         label='N° de funcionario o ficha (opcional)',
@@ -103,9 +111,26 @@ class SolicitudConvenioForm(forms.Form):
         error_messages={'required': 'Debes autorizar el tratamiento de tus datos para continuar.'},
     )
 
+    # Pago en cuotas por planilla (solo se exige si el convenio lo tiene activo)
+    num_cuotas = forms.IntegerField(
+        label='Número de cuotas',
+        required=False,
+        min_value=1,
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+    firma_data = forms.CharField(required=False, widget=forms.HiddenInput())
+    acepta_descuento = forms.BooleanField(required=False)
+
     def __init__(self, *args, convenio=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.convenio = convenio
+        if convenio:
+            maximo = max(1, convenio.max_cuotas)
+            self.fields['num_cuotas'].widget = forms.Select(
+                choices=[(n, f'{n} cuota' if n == 1 else f'{n} cuotas') for n in range(1, maximo + 1)],
+                attrs={'class': 'form-select'},
+            )
+            self.fields['num_cuotas'].max_value = maximo
         if convenio:
             permitidos = convenio.productos_permitidos.filter(publicado=True)
             if permitidos.exists():
@@ -153,6 +178,9 @@ class SolicitudConvenioForm(forms.Form):
         if not producto and not marco:
             self.add_error('producto', 'Selecciona un producto del catálogo o describe el lente que buscas.')
 
+        if self.convenio:
+            self._validar_pago_por_planilla(datos, producto)
+
         if self.convenio and self.convenio.max_solicitudes_por_beneficiario > 0 and datos.get('rut'):
             activas = SolicitudConvenio.objects.filter(
                 convenio=self.convenio,
@@ -164,6 +192,45 @@ class SolicitudConvenioForm(forms.Form):
                     'Ya registras el máximo de solicitudes permitidas para este convenio con este RUT.',
                 )
         return datos
+
+
+    def _validar_pago_por_planilla(self, datos, producto):
+        if not producto:
+            self.add_error(
+                'producto',
+                'Para pagar por planilla debes elegir un producto del catálogo, así se calcula el valor de las cuotas.',
+            )
+        cuotas = datos.get('num_cuotas')
+        maximo = max(1, self.convenio.max_cuotas)
+        if not cuotas:
+            self.add_error('num_cuotas', 'Elige en cuántas cuotas quieres pagar.')
+        elif cuotas > maximo:
+            self.add_error('num_cuotas', f'Este convenio permite hasta {maximo} cuota{"s" if maximo != 1 else ""}.')
+
+        if not datos.get('acepta_descuento'):
+            self.add_error('acepta_descuento', 'Debes aceptar la autorización de descuento por planilla.')
+
+        if not self.errors.get('firma_data') and self.firma_bytes() is None:
+            self.add_error('firma_data', 'Falta tu firma. Dibújala en el recuadro con el dedo o el mouse.')
+
+    def firma_bytes(self):
+        """Devuelve los bytes del PNG de la firma, o None si no es válida."""
+        crudo = (self.cleaned_data.get('firma_data') or '').strip()
+        prefijo = 'data:image/png;base64,'
+        if not crudo.startswith(prefijo):
+            return None
+        try:
+            datos = base64.b64decode(crudo[len(prefijo):], validate=True)
+        except (binascii.Error, ValueError):
+            return None
+        # Un PNG con la firma dibujada pesa bastante más que uno en blanco.
+        if not datos.startswith(b'\x89PNG') or len(datos) < 1200 or len(datos) > 600 * 1024:
+            return None
+        return datos
+
+    def firma_archivo(self, nombre):
+        datos = self.firma_bytes()
+        return ContentFile(datos, name=nombre) if datos else None
 
 
 class ConsultaBeneficiarioConvenioForm(forms.Form):
@@ -199,8 +266,10 @@ class ConvenioAdminForm(forms.ModelForm):
             'requiere_receta', 'metodo_validacion', 'requiere_aprobacion_interna',
             'incluir_rut_en_correo_verificacion', 'dias_vigencia_verificacion',
             'max_solicitudes_por_beneficiario', 'vigencia_autorizacion_dias',
+            'max_cuotas',
         ]
         widgets = {
+            'max_cuotas': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 24}),
             'nombre': forms.TextInput(attrs={'class': 'form-control'}),
             'slug': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Se genera automático si se deja vacío'}),
             'institucion': forms.TextInput(attrs={'class': 'form-control'}),
@@ -223,7 +292,20 @@ class ConvenioAdminForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['slug'].required = False
+        self.fields['max_cuotas'].required = False
+        # Como el pago es siempre por planilla, la institución debe autorizar el descuento: no se ofrece la revisión solo interna.
+        self.fields['metodo_validacion'].choices = [
+            op for op in self.fields['metodo_validacion'].choices if op[0] != 'revision_interna'
+        ]
         self.fields['productos_permitidos'].queryset = ProductoLente.objects.order_by('nombre')
+
+    def clean_max_cuotas(self):
+        cuotas = self.cleaned_data.get('max_cuotas')
+        if cuotas is None:
+            return self.instance.max_cuotas or 6
+        if cuotas < 1 or cuotas > 24:
+            raise forms.ValidationError('Indica un máximo de cuotas entre 1 y 24.')
+        return cuotas
 
     def clean_slug(self):
         slug = (self.cleaned_data.get('slug') or '').strip()

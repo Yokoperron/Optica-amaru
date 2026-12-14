@@ -19,6 +19,8 @@ from opticaApp.models_convenios import (
     SolicitudConvenio,
     VerificacionExternaConvenio,
 )
+from opticaApp.tests_convenios_cuotas import firma_png
+from opticaApp.tests_entrega_util import datos_entrega
 from opticaApp.services_convenios import (
     generar_y_enviar_verificacion_externa,
     registrar_entrega_convenio,
@@ -129,6 +131,10 @@ class ConveniosVerificacionExternaTests(TestCase):
             'tipo_lente': self.tipo.idTipoLente,
             'producto': self.producto.id,
             'acepta_datos': 'on',
+            # Pago por planilla: cuotas, firma del socio y autorización del descuento
+            'num_cuotas': 3,
+            'firma_data': firma_png(),
+            'acepta_descuento': 'on',
         })
         sol = SolicitudConvenio.objects.get()
         self.assertRedirects(resp, reverse('convenio_solicitud_creada', args=[sol.codigo]))
@@ -159,7 +165,10 @@ class ConveniosVerificacionExternaTests(TestCase):
         self.assertContains(r_get, 'Carlos Rojas')
 
         # 4. Contacto confirma pertenencia -> actualiza verificación, solicitud, autoriza y crea QR
-        r_post = self.client.post(url_ext, {'decision': 'confirmada', 'comentario': 'Funcionario vigente'})
+        r_post = self.client.post(url_ext, {
+            'decision': 'confirmada', 'comentario': 'Funcionario vigente',
+            'nombre_firmante': 'María González', 'cargo_firmante': 'Jefa de Bienestar',
+        })
         self.assertContains(r_post, 'Confirmación registrada correctamente')
 
         verif.refresh_from_db()
@@ -189,7 +198,7 @@ class ConveniosVerificacionExternaTests(TestCase):
 
         self.client.force_login(self.asistente_user)
         url_qr = reverse('panel_convenios_verificar_qr', args=[aut.qr_token])
-        r_ent = self.client.post(url_qr, {'accion': 'registrar_entrega', 'receptor_nombre': 'Carlos Rojas'})
+        r_ent = self.client.post(url_qr, datos_entrega('Carlos Rojas', '16482915-4'))
         self.assertRedirects(r_ent, url_qr)
 
         sol.refresh_from_db()

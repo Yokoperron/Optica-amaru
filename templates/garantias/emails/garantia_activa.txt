@@ -1,0 +1,14 @@
+ÓPTICA AMARU · GARANTÍA
+
+Hola {{ cliente.nombre }},
+
+Entregamos tus lentes y tu garantía ya está activa.
+
+- Producto: {{ garantia.producto.nombre|default:"Lente Óptica Amaru" }}
+- Duración: {{ garantia.meses_vigencia }} meses (hasta el {{ garantia.fecha_vencimiento|date:"d/m/Y" }})
+- Cobertura: {{ garantia.cobertura }}
+
+Si necesitas reclamarla, ingresa con tu RUT y el código de tu solicitud: {{ codigo_compra }}
+{% if url_garantia %}Enlace directo: {{ url_garantia }}{% endif %}
+
+Óptica Amaru

@@ -20,7 +20,7 @@
 
             <div class="border rounded p-3 bg-light mb-4">
                 <div><strong>Trabajador:</strong> {{ detalle.trabajador_nombre }} ({{ detalle.trabajador_rut }})</div>
-                <div><strong>Lente asignado:</strong> {{ detalle.producto.nombre|default:"Por definir" }}{% if detalle.filtro_azul %} · Filtro azul{% endif %}</div>
+                <div><strong>Lente asignado:</strong> {{ detalle.producto.nombre|default:"Por definir" }}{% if detalle.lente_extras %} · {{ detalle.lente_extras|join:', ' }}{% endif %}</div>
                 <div>
                     <strong>Estado actual:</strong>
                     <span class="badge bg-primary">{{ detalle.get_estado_receta_display }}</span>

@@ -2,7 +2,8 @@
 
 import tempfile
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
+from django.core.management import call_command
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -23,7 +24,13 @@ class RutTests(TestCase):
         self.assertIsNone(rut_valido('abc'))
 
 
-@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+@override_settings(
+    MEDIA_ROOT=tempfile.mkdtemp(),
+    STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    },
+)
 class BaseTests(TestCase):
     def setUp(self):
         self.tipo = TipoLente.objects.create(nombre='Lentes de lectura')
@@ -34,6 +41,7 @@ class BaseTests(TestCase):
     def datos(self, **cambios):
         d = {'rut': '16.482.915-4', 'nombre': 'Carlos Rojas', 'contacto': 'WhatsApp',
              'telefono': '+56 9 5551 0101', 'tipo': self.tipo.idTipoLente, 'acepta_datos': 'on',
+             'marco_personalizado': 'Marco de prueba',
              'receta': SimpleUploadedFile('receta.png', b'contenido de prueba', content_type='image/png')}
         d.update(cambios)
         return d
@@ -104,7 +112,10 @@ class PersonalTests(BaseTests):
         super().setUp()
         self.client.post(reverse('solicitar'), self.datos())
         self.solicitud = Solicitud.objects.get()
-        User.objects.create_user('personal', password='clave-de-prueba-123')
+        # El panel exige permisos de rol: esta persona es Asistente de ventas, como en la óptica
+        call_command('crear_roles')
+        personal = User.objects.create_user('personal', password='clave-de-prueba-123')
+        personal.groups.add(Group.objects.get(name='Asistente de ventas'))
 
     def test_panel_pide_iniciar_sesion(self):
         r = self.client.get(reverse('lista_solicitudes'))
@@ -127,6 +138,9 @@ class PersonalTests(BaseTests):
     def test_cambiar_estado(self):                    # HU03
         self.client.login(username='personal', password='clave-de-prueba-123')
         en_taller = Estado.objects.get(orden=3)
+        # Desde "En taller" en adelante el pago debe estar confirmado (regla del negocio)
+        PagoSolicitud.objects.update_or_create(
+            solicitud=self.solicitud, defaults={'monto': 49990, 'estado': 'Pago confirmado'})
         self.client.post(reverse('detalle_solicitud', args=[self.solicitud.idSolicitud]),
                          {'estado': en_taller.idEstado})
         self.solicitud.refresh_from_db()
@@ -171,6 +185,9 @@ class PagoFlowTests(BaseTests):
             password='clave-segura-staff-123',
             is_staff=True,
         )
+        # El panel exige permisos de rol: se le da el rol de Administradora, como en la óptica
+        call_command('crear_roles')
+        self.staff.groups.add(Group.objects.get(name='Administradora'))
 
     def _crear_solicitud(self, **extra):
         datos = self.datos(

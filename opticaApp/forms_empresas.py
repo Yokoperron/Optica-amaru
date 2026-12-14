@@ -1,8 +1,24 @@
 from django import forms
 from django.utils import timezone
 
-from opticaApp.forms import rut_valido
-from opticaApp.models import DetallePedidoEmpresa, Garantia, PedidoEmpresarial, ReclamoGarantia
+from opticaApp.forms import ComprobantePagoForm, rut_valido
+from opticaApp.models import DetallePedidoEmpresa, Garantia, PagoPedidoEmpresa, PedidoEmpresarial, ReclamoGarantia
+
+
+def validar_archivo(archivo, extensiones=('.jpg', '.jpeg', '.png', '.pdf'), max_mb=5):
+    """Acepta solo imágenes/PDF de hasta 5 MB (lo mismo que ya se exige a los clientes)."""
+    if not archivo.name.lower().endswith(extensiones):
+        raise forms.ValidationError('Formato no permitido. Sube un archivo JPG, PNG o PDF.')
+    if archivo.size > max_mb * 1024 * 1024:
+        raise forms.ValidationError(f'El archivo supera el máximo de {max_mb} MB.')
+    return archivo
+
+
+class ComprobantePagoEmpresaForm(ComprobantePagoForm):
+    """El mismo formulario de comprobante del cliente particular, aplicado al pago de un pedido empresarial."""
+
+    class Meta(ComprobantePagoForm.Meta):
+        model = PagoPedidoEmpresa
 
 
 class PedidoEmpresarialForm(forms.ModelForm):
@@ -14,16 +30,14 @@ class PedidoEmpresarialForm(forms.ModelForm):
             'contacto_nombre',
             'contacto_correo',
             'contacto_telefono',
-            'direccion_despacho',
             'notas',
         ]
         widgets = {
             'empresa_nombre': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej: Constructora Andes SpA'}),
-            'empresa_rut': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '76.123.456-0'}),
+            'empresa_rut': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '76.123.456-0', 'data-rut-input': 'true'}),
             'contacto_nombre': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Nombre de quien coordina'}),
             'contacto_correo': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'prevencion@empresa.cl'}),
             'contacto_telefono': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '+56 9 1234 5678'}),
-            'direccion_despacho': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Dirección de entrega o retiro'}),
             'notas': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'placeholder': 'Indicaciones generales del pedido (opcional)'}),
         }
 
@@ -57,7 +71,7 @@ class SubirRecetaTrabajadorForm(forms.ModelForm):
         archivo = self.cleaned_data.get('receta')
         if not archivo:
             raise forms.ValidationError('Debes adjuntar la foto o PDF de tu receta.')
-        return archivo
+        return validar_archivo(archivo)
 
 
 class ReclamoGarantiaForm(forms.ModelForm):
@@ -75,6 +89,12 @@ class ReclamoGarantiaForm(forms.ModelForm):
             'correo_contacto': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'tu@correo.cl'}),
             'telefono_contacto': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '+56 9 ... (opcional)'}),
         }
+
+    def clean_evidencia(self):
+        archivo = self.cleaned_data.get('evidencia')
+        if archivo:
+            validar_archivo(archivo)
+        return archivo
 
 
 class GarantiaManualForm(forms.ModelForm):

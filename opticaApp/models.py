@@ -57,7 +57,10 @@ class Cliente(models.Model):
         return f"{self.nombre} ({self.rut})"
 
 
-class Solicitud(models.Model):
+from opticaApp.tratamientos import TratamientosMixin  # noqa: E402
+
+
+class Solicitud(TratamientosMixin, models.Model):
     idSolicitud = models.AutoField(primary_key=True)
     folio = models.CharField(max_length=12, unique=True)   # el código de seguimiento, ej: AMR-4F7K2Q
     cliente = models.ForeignKey(Cliente, on_delete=models.CASCADE, related_name='solicitudes')
@@ -77,6 +80,7 @@ class Solicitud(models.Model):
     # blank=True: puede quedar vacío (por ejemplo si el cliente no tiene receta)
     receta = models.FileField(upload_to='recetas/', blank=True)
     filtro_azul = models.BooleanField(default=False)
+    tratamientos = models.CharField(max_length=120, blank=True, default='')   # fotocromático, antirreflejo... (ver tratamientos.py)
     indicaciones = models.TextField(blank=True)
     fecha_creacion = models.DateTimeField(auto_now_add=True)   # pa que se cree solo la fecha y hora cuando se crea la solicitud
     fecha_entrega = models.DateField(null=True, blank=True)
@@ -299,8 +303,10 @@ from opticaApp.models_convenios import (  # noqa: E402, F401
 )
 
 from opticaApp.models_empresas import (  # noqa: E402, F401
+    ConstanciaEntrega,
     DetallePedidoEmpresa,
     Garantia,
+    PagoPedidoEmpresa,
     PedidoEmpresarial,
     ReclamoGarantia,
 )

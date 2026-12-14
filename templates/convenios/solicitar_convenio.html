@@ -98,6 +98,24 @@
         <hr class="my-4">
         <h2 class="h5 mb-3">Producto y receta</h2>
 
+        {% if producto_elegido %}
+        <div class="border rounded-3 p-3 mb-3 bg-light d-flex flex-wrap gap-3 align-items-center">
+            {% if producto_elegido.imagen %}
+            <img src="{{ producto_elegido.imagen.url }}" alt="{{ producto_elegido.nombre }}" width="110" class="rounded">
+            {% endif %}
+            <div class="flex-grow-1">
+                <div class="small text-secondary">Lente que elegiste</div>
+                <div class="fw-semibold fs-5">{{ producto_elegido.nombre }}</div>
+                <div class="small text-secondary">
+                    {{ producto_elegido.marca }}{% if producto_elegido.tipo_lente %} · {{ producto_elegido.tipo_lente.nombre }}{% endif %}
+                    · Precio ${{ producto_elegido.precio }}
+                </div>
+            </div>
+            <a href="{% url 'catalogo' %}?convenio={{ convenio.slug }}" class="btn btn-sm btn-outline-secondary">Cambiar lente</a>
+        </div>
+        {{ form.producto.as_hidden }}
+        {{ form.tipo_lente.as_hidden }}
+        {% else %}
         <div class="row g-3 mb-3">
             <div class="col-md-6">
                 <label class="form-label" for="{{ form.tipo_lente.id_for_label }}">{{ form.tipo_lente.label }}</label>
@@ -109,8 +127,9 @@
                 {% if form.producto.errors %}<div class="text-danger small mt-1">{{ form.producto.errors|striptags }}</div>{% endif %}
             </div>
         </div>
+        {% endif %}
 
-        {% if convenio.permite_marco_personalizado %}
+        {% if convenio.permite_marco_personalizado and not producto_elegido %}
         <div class="mb-3">
             <label class="form-label" for="{{ form.marco_personalizado.id_for_label }}">{{ form.marco_personalizado.label }}</label>
             {{ form.marco_personalizado }}
@@ -119,12 +138,7 @@
             {{ form.marco_personalizado }}
         {% endif %}
 
-        <div class="mb-3">
-            <label class="check">
-                {{ form.filtro_azul }}
-                <span>{{ form.filtro_azul.label }}</span>
-            </label>
-        </div>
+        {% include 'includes/tratamientos.html' %}
 
         <div class="row g-3 mb-3">
             <div class="col-md-6">
@@ -145,6 +159,47 @@
             {{ form.detalle_beneficio }}
         </div>
 
+        <hr class="my-4">
+        <h2 class="h5 mb-1">Pago por planilla en cuotas</h2>
+        <p class="small text-secondary mb-3">
+            El valor se descuenta de tu remuneración mediante la planilla de tu institución, en las cuotas que elijas
+            (hasta {{ convenio.max_cuotas }}). Tu institución debe autorizarlo antes de preparar tus lentes.
+        </p>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-5">
+                <label class="form-label" for="id_num_cuotas">Número de cuotas *</label>
+                {{ form.num_cuotas }}
+                {% if form.num_cuotas.errors %}<div class="text-danger small mt-1">{{ form.num_cuotas.errors|striptags }}</div>{% endif %}
+            </div>
+            <div class="col-md-7">
+                <div id="resumen-cuotas" class="p-3 rounded-3 bg-light border small h-100 d-flex align-items-center">
+                    Elige un producto del catálogo para ver el valor de tus cuotas.
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <span class="form-label d-block">Tu firma *</span>
+            <canvas id="lienzo-firma" width="680" height="200"
+                    style="width:100%;max-width:680px;height:auto;aspect-ratio:680/200;border:2px dashed #9db3cf;border-radius:12px;background:#fff;touch-action:none;cursor:crosshair;"></canvas>
+            <div class="d-flex justify-content-between align-items-center mt-1">
+                <span class="form-text">Firma dentro del recuadro con el dedo o el mouse.</span>
+                <button type="button" id="borrar-firma" class="btn btn-sm btn-suave">Borrar firma</button>
+            </div>
+            {{ form.firma_data }}
+            {% if form.firma_data.errors %}<div class="text-danger small mt-1">{{ form.firma_data.errors|striptags }}</div>{% endif %}
+        </div>
+
+        <div class="mb-4">
+            <label class="check">
+                {{ form.acepta_descuento }}
+                <span>Autorizo el descuento por planilla del monto total del producto elegido, dividido en las cuotas indicadas, y declaro que la información entregada es verdadera.</span>
+            </label>
+            {% if form.acepta_descuento.errors %}<div class="text-danger small mt-1">{{ form.acepta_descuento.errors|striptags }}</div>{% endif %}
+        </div>
+        {{ precios|json_script:"precios-productos" }}
+
         <div class="mb-4">
             <label class="check">
                 {{ form.acepta_datos }}
@@ -156,4 +211,58 @@
         <button type="submit" class="btn btn-primary btn-lg w-100">Confirmar solicitud digital ✓</button>
     </form>
 </div>
+
+<script>
+(function () {
+    var precios = JSON.parse(document.getElementById('precios-productos').textContent);
+    var selProducto = document.getElementById('{{ form.producto.id_for_label }}');
+    var selCuotas = document.getElementById('id_num_cuotas');
+    var resumen = document.getElementById('resumen-cuotas');
+    var clp = function (n) { return '$' + Math.round(n).toLocaleString('es-CL'); };
+
+    function actualizarResumen() {
+        var precio = precios[selProducto.value];
+        var cuotas = parseInt(selCuotas.value, 10);
+        if (!precio || !cuotas) {
+            resumen.textContent = 'Elige un producto del catálogo para ver el valor de tus cuotas.';
+            return;
+        }
+        resumen.innerHTML = '<span>Total <strong>' + clp(precio) + '</strong> en <strong>' + cuotas +
+            (cuotas === 1 ? ' cuota' : ' cuotas') + '</strong> de <strong>' + clp(Math.ceil(precio / cuotas)) + '</strong> cada una</span>';
+    }
+    selProducto.addEventListener('change', actualizarResumen);
+    selCuotas.addEventListener('change', actualizarResumen);
+    actualizarResumen();
+
+    var lienzo = document.getElementById('lienzo-firma');
+    var ctx = lienzo.getContext('2d');
+    var campo = document.getElementById('{{ form.firma_data.id_for_label }}');
+    var dibujando = false, hayTrazo = false;
+    ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0f1b33';
+
+    function punto(e) {
+        var r = lienzo.getBoundingClientRect();
+        return { x: (e.clientX - r.left) * lienzo.width / r.width, y: (e.clientY - r.top) * lienzo.height / r.height };
+    }
+    lienzo.addEventListener('pointerdown', function (e) {
+        dibujando = true; lienzo.setPointerCapture(e.pointerId);
+        var p = punto(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + 0.1, p.y + 0.1); ctx.stroke(); hayTrazo = true;
+    });
+    lienzo.addEventListener('pointermove', function (e) {
+        if (!dibujando) return;
+        var p = punto(e); ctx.lineTo(p.x, p.y); ctx.stroke();
+    });
+    function terminar() { dibujando = false; campo.value = hayTrazo ? lienzo.toDataURL('image/png') : ''; }
+    lienzo.addEventListener('pointerup', terminar);
+    lienzo.addEventListener('pointercancel', terminar);
+    if (campo.value) {  // si el formulario volvió con errores, se vuelve a dibujar la firma
+        var img = new Image();
+        img.onload = function () { ctx.drawImage(img, 0, 0); hayTrazo = true; };
+        img.src = campo.value;
+    }
+    document.getElementById('borrar-firma').addEventListener('click', function () {
+        ctx.clearRect(0, 0, lienzo.width, lienzo.height); hayTrazo = false; campo.value = '';
+    });
+})();
+</script>
 {% endblock %}

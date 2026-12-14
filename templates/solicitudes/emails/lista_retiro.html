@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"></head>
+<body style="margin:0;padding:24px;background:#eef3fb;font-family:Arial,Helvetica,sans-serif;color:#0f1b33;">
+  <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #dfe7f2;border-radius:14px;overflow:hidden;">
+    <div style="background:#198754;color:#ffffff;padding:20px 24px;">
+      <p style="margin:0;font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:.9;">Óptica Amaru · Tu solicitud</p>
+      <h1 style="margin:6px 0 0;font-size:20px;">Tus lentes están listos para retirar</h1>
+    </div>
+    <div style="padding:24px;">
+      <p style="margin-top:0;">Hola <strong>{{ cliente.nombre }}</strong>,</p>
+      <p style="color:#475569;line-height:1.5;">¡Buenas noticias! Tus lentes ya están listos para retirar en Óptica Amaru.</p>
+      <div style="background:#f8fafd;border:1px solid #dfe7f2;border-radius:10px;padding:16px;margin:18px 0;">
+        <p style="margin:0 0 6px;"><strong>Solicitud:</strong> {{ solicitud.folio }}</p>
+        {% if solicitud.producto %}<p style="margin:0;"><strong>Lente:</strong> {{ solicitud.producto.nombre }}</p>{% endif %}
+      </div>
+      <p style="margin-bottom:6px;"><strong>Para retirarlos, lleva:</strong></p>
+      <ol style="color:#475569;line-height:1.6;margin-top:0;">
+        <li>Tu <strong>cédula de identidad</strong> (debe coincidir con el RUT de la solicitud).</li>
+        <li>Tu código de solicitud: <strong>{{ solicitud.folio }}</strong>.</li>
+      </ol>
+      <p style="text-align:center;margin:20px 0 0;">
+        <a href="{{ url_estado }}" style="display:inline-block;background:#198754;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:10px;">Ver el estado de mi solicitud →</a>
+      </p>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<div class="mb-3">
+    <p class="form-label mb-1">Tratamientos del lente <small class="text-secondary">(opcional)</small></p>
+    <label class="check mb-1">
+        {{ form.filtro_azul }}
+        <span>Filtro de luz azul</span>
+    </label>
+    {% for opcion in form.tratamientos %}
+        <label class="check mb-1">
+            {{ opcion.tag }}
+            <span>{{ opcion.choice_label }}</span>
+        </label>
+    {% endfor %}
+    <div class="form-text">Es una preferencia: la óptica te confirma si está disponible y su valor.</div>
+</div>

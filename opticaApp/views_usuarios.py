@@ -7,8 +7,23 @@ from django.contrib.auth.models import User #la tabla de usuario del personal
 from django.core.exceptions import PermissionDenied # provoca el error 403
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.http import require_POST # solo acepta envios POST (botones con formulario)
-from .forms_usuarios import NuevoUsuarioForm
+from .forms_usuarios import NuevoUsuarioForm, LoginPersonalForm
+from django.contrib.auth.views import LoginView  # vista de inicio de sesión que Django ya trae
+from django.urls import reverse
 from django.contrib import messages
+
+
+# Inicio de sesión del personal, con el diseño de Óptica Amaru.
+# Reemplaza la pantalla del administrador de Django (la dirección /admin/login/ sigue siendo la misma,
+# así que LOGIN_URL no cambia).
+class LoginPersonalView(LoginView):
+    template_name = 'login_personal.html'
+    authentication_form = LoginPersonalForm
+    redirect_authenticated_user = True  # si ya inició sesión, lo manda directo al panel
+
+    def get_default_redirect_url(self):
+        # sin "next", el personal llega a la lista de solicitudes
+        return reverse('lista_solicitudes')
 
 
 # este decorador sirve solo deja pasar al super usuaria para que gestione

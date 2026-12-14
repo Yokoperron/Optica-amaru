@@ -1,14 +1,14 @@
 {% extends 'base.html' %}
 
-{% block titulo %}Solicitar garantía {{ garantia.codigo }} · Óptica Amaru{% endblock %}
+{% block titulo %}Reclamar garantía · Óptica Amaru{% endblock %}
 
 {% block contenido %}
 <div class="row justify-content-center">
     <div class="col-lg-7">
-        <a href="{% url 'garantias_publico' %}?q={{ garantia.codigo }}" class="text-decoration-none">← Volver a Garantías</a>
+        <a href="{% url 'garantias_publico' %}?codigo={{ garantia.codigo }}" class="text-decoration-none">← Volver a Garantías</a>
         <div class="tarjeta mt-3">
             <p class="etiqueta-azul">Ingreso de reclamo</p>
-            <h1>Solicitar garantía {{ garantia.codigo }}</h1>
+            <h1>Reclamar garantía</h1>
             <p class="text-secondary">
                 Titular: <strong>{{ garantia.titular_nombre }}</strong> · Producto: <strong>{{ garantia.producto.nombre|default:"Lente" }}</strong>
             </p>
@@ -37,7 +37,7 @@
                         {{ form.telefono_contacto }}
                     </div>
                 </div>
-                <button type="submit" class="btn btn-primary w-100">Enviar solicitud de garantía</button>
+                <button type="submit" class="btn btn-primary w-100">Enviar mi reclamo</button>
             </form>
         </div>
     </div>

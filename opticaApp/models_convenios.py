@@ -8,6 +8,13 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
+from opticaApp.tratamientos import TratamientosMixin
+
+
+def clp(valor):
+    """Formatea pesos chilenos con punto de miles: 49990 -> $49.990"""
+    return '$' + f'{int(valor):,}'.replace(',', '.')
+
 
 def generar_codigo_convenio():
     alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -92,6 +99,12 @@ class Convenio(models.Model):
         help_text='Máximo de solicitudes activas o autorizadas por RUT (0 = sin límite).',
     )
     vigencia_autorizacion_dias = models.PositiveIntegerField(default=30)
+
+    # Todos los convenios se pagan por planilla en cuotas, con firma del socio y autorización de la institución.
+    max_cuotas = models.PositiveSmallIntegerField(
+        default=6,
+        help_text='Número máximo de cuotas que puede elegir el beneficiario (1 = se descuenta el total de una vez).',
+    )
 
     fecha_creacion = models.DateTimeField(auto_now_add=True)
     fecha_actualizacion = models.DateTimeField(auto_now=True)
@@ -184,7 +197,7 @@ class BeneficiarioPadronConvenio(models.Model):
         return f'{self.nombre_completo} ({self.rut}) - {self.convenio.nombre}'
 
 
-class SolicitudConvenio(models.Model):
+class SolicitudConvenio(TratamientosMixin, models.Model):
     ESTADOS_ACREDITACION = [
         ('recibida', 'Solicitud recibida'),
         ('pendiente', 'Verificación externa pendiente'),
@@ -305,6 +318,7 @@ class SolicitudConvenio(models.Model):
     )
     marco_personalizado = models.TextField(blank=True, default='')
     filtro_azul = models.BooleanField(default=False)
+    tratamientos = models.CharField(max_length=120, blank=True, default='')
     receta = models.FileField(upload_to='convenios/recetas/', blank=True)
     documento_acreditacion = models.FileField(upload_to='convenios/acreditaciones/', blank=True)
     codigo_beneficiario_declarado = models.CharField(max_length=60, blank=True)
@@ -337,6 +351,13 @@ class SolicitudConvenio(models.Model):
     )
     receptor_nombre = models.CharField(max_length=150, blank=True)
     observacion_entrega = models.TextField(blank=True)
+
+    # Pago en cuotas por planilla y firma del socio
+    monto_total = models.PositiveIntegerField(null=True, blank=True)
+    num_cuotas = models.PositiveSmallIntegerField(null=True, blank=True)
+    firma_socio = models.FileField(upload_to='convenios/firmas/', blank=True)
+    fecha_firma = models.DateTimeField(null=True, blank=True)
+    texto_declaracion = models.TextField(blank=True)
 
     class Meta:
         ordering = ['-fecha_creacion']
@@ -403,6 +424,25 @@ class SolicitudConvenio(models.Model):
     def verificacion_actual(self):
         return self.verificaciones.order_by('-fecha_creacion').first()
 
+    @property
+    def usa_planilla(self):
+        return bool(self.monto_total and self.num_cuotas)
+
+    @property
+    def valor_cuota(self):
+        if not self.usa_planilla:
+            return None
+        # Se redondea hacia arriba para que la suma de las cuotas nunca quede bajo el total.
+        return -(-self.monto_total // self.num_cuotas)
+
+    @property
+    def monto_total_fmt(self):
+        return clp(self.monto_total) if self.monto_total else ''
+
+    @property
+    def valor_cuota_fmt(self):
+        return clp(self.valor_cuota) if self.usa_planilla else ''
+
     def __str__(self):
         return f'{self.codigo} - {self.cliente.nombre} ({self.convenio.nombre})'
 
@@ -456,6 +496,9 @@ class VerificacionExternaConvenio(models.Model):
     estado = models.CharField(max_length=30, choices=ESTADOS, default='pendiente_envio')
     resultado = models.CharField(max_length=30, choices=RESULTADOS, blank=True, default='')
     comentario_verificador = models.TextField(blank=True)
+    nombre_firmante = models.CharField(max_length=150, blank=True)
+    cargo_firmante = models.CharField(max_length=120, blank=True)
+    autorizo_descuento = models.BooleanField(default=False)
 
     fecha_creacion = models.DateTimeField(auto_now_add=True)
     fecha_envio = models.DateTimeField(null=True, blank=True)

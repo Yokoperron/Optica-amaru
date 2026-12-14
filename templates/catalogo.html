@@ -122,17 +122,17 @@
                         {% endif %}
                     </div>
                     <div class="d-flex flex-wrap gap-2">
-                        <a href="{% url 'catalogo' %}" class="btn btn-sm {% if not tipo_actual and not es_otros %}btn-primary{% else %}btn-outline-secondary{% endif %}">Todos</a>
+                        <a href="{% url 'catalogo' %}{% if convenio_en_curso %}?convenio={{ convenio_en_curso.slug }}{% endif %}" class="btn btn-sm {% if not tipo_actual and not es_otros %}btn-primary{% else %}btn-outline-secondary{% endif %}">Todos</a>
                         {% for tipo in tipos %}
                             {% if tipo.slug %}
-                            <a href="{% url 'catalogo_por_tipo' tipo.slug %}"
+                            <a href="{% url 'catalogo_por_tipo' tipo.slug %}{% if convenio_en_curso %}?convenio={{ convenio_en_curso.slug }}{% endif %}"
                                class="btn btn-sm {% if tipo_actual and tipo_actual.pk == tipo.pk %}btn-primary{% else %}btn-outline-primary{% endif %}">
                                 👓 {{ tipo.nombre }} ({{ tipo.total_productos }})
                             </a>
                             {% endif %}
                         {% endfor %}
                         {% if sin_categoria_count %}
-                            <a href="{% url 'catalogo_por_tipo' 'otros' %}" class="btn btn-sm {% if es_otros %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                            <a href="{% url 'catalogo_por_tipo' 'otros' %}{% if convenio_en_curso %}?convenio={{ convenio_en_curso.slug }}{% endif %}" class="btn btn-sm {% if es_otros %}btn-primary{% else %}btn-outline-secondary{% endif %}">
                                 Otros ({{ sin_categoria_count }})
                             </a>
                         {% endif %}
@@ -144,7 +144,7 @@
                     {% for tipo in tipos %}
                     {% if tipo.slug %}
                     <div class="col-md-4 col-lg-3">
-                        <a href="{% url 'catalogo_por_tipo' tipo.slug %}" class="text-decoration-none">
+                        <a href="{% url 'catalogo_por_tipo' tipo.slug %}{% if convenio_en_curso %}?convenio={{ convenio_en_curso.slug }}{% endif %}" class="text-decoration-none">
                             <div class="card h-100 shadow-sm border-0">
                                 <div class="card-body">
                                     <div class="fs-2 mb-2">👓</div>
@@ -160,13 +160,20 @@
                 </div>
                 {% endif %}
 
+                {% if convenio_en_curso %}
+                <div class="alert alert-primary d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4" role="status">
+                    <span>Estás eligiendo tu lente para el convenio <strong>{{ convenio_en_curso.nombre }}</strong>. Elige un modelo y completa tus datos.</span>
+                    <a href="{% url 'catalogo' %}" class="btn btn-sm btn-outline-primary">Salir del convenio</a>
+                </div>
+                {% endif %}
+
                 <div class="catalogo-grid">
 
                     {% for lente in lentes %}
 
                     <article class="producto-card">
 
-                        <a href="{% url 'solicitar_producto' lente.id %}"
+                        <a href="{% if convenio_en_curso %}{% url 'solicitar_convenio_producto' convenio_en_curso.slug lente.id %}{% else %}{% url 'solicitar_producto' lente.id %}{% endif %}"
                            class="producto-imagen">
 
                             {% if lente.imagen %}
@@ -189,7 +196,7 @@
                             </span>
 
                             <h3>
-                                <a href="{% url 'solicitar_producto' lente.id %}">
+                                <a href="{% if convenio_en_curso %}{% url 'solicitar_convenio_producto' convenio_en_curso.slug lente.id %}{% else %}{% url 'solicitar_producto' lente.id %}{% endif %}">
                                     {{ lente.nombre }}
                                 </a>
                             </h3>
@@ -210,16 +217,18 @@
                                 </div>
 
                                 <div class="d-flex flex-column gap-1 align-items-end">
-                                    <a href="{% url 'solicitar_producto' lente.id %}"
+                                    <a href="{% if convenio_en_curso %}{% url 'solicitar_convenio_producto' convenio_en_curso.slug lente.id %}{% else %}{% url 'solicitar_producto' lente.id %}{% endif %}"
                                        class="producto-boton"
                                        aria-label="Solicitar {{ lente.nombre }}">
                                         <span>Solicitar</span>
                                         <span aria-hidden="true">→</span>
                                     </a>
+{% if not convenio_en_curso %}
                                     <a href="{% url 'crear_pedido_empresarial' %}?producto={{ lente.id }}"
                                        class="small text-decoration-none text-secondary">
                                         Pedir para empresa
                                     </a>
+{% endif %}
                                 </div>
 
                             </div>
@@ -238,7 +247,8 @@
 
                     {% endfor %}
 
-                    <!-- Solicitud de marco personalizado -->
+                    {% if not convenio_en_curso %}
+<!-- Solicitud de marco personalizado -->
                     <article class="producto-card producto-personalizado">
 
                         <div class="producto-imagen d-flex flex-column align-items-center justify-content-center p-4">
@@ -273,6 +283,7 @@
                         </div>
 
                     </article>
+{% endif %}
 
                 </div>
 

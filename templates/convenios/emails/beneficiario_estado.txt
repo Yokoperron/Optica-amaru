@@ -10,6 +10,12 @@ Detalle de tu solicitud:
 - Convenio: {{ solicitud.convenio.nombre }}
 - Estado actual: {{ solicitud.get_estado_display }}
 
-{% if url_portal %}Puedes consultar tu seguimiento en: {{ url_portal }}{% endif %}
+{% if garantia %}TU GARANTÍA YA ESTÁ ACTIVA
+- {{ garantia.meses_vigencia }} meses de garantía, hasta el {{ garantia.fecha_vencimiento|date:"d/m/Y" }}.
+- {{ garantia.cobertura }}
+- Para reclamarla ingresa con tu RUT y el código {{ solicitud.codigo }}.
+{% if url_garantia %}- Enlace: {{ url_garantia }}{% endif %}
+
+{% endif %}{% if url_portal %}Puedes consultar tu seguimiento en: {{ url_portal }}{% endif %}
 
 Óptica Amaru

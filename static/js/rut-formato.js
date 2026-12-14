@@ -57,7 +57,8 @@
     function obtenerFeedbackEl(input) {
         var parent = input.parentElement;
         if (!parent) return null;
-        var existing = parent.querySelector('.rut-feedback[data-for="' + input.id + '"]');
+        var clave = input.id || input.name || 'rut';
+        var existing = parent.querySelector('.rut-feedback[data-for="' + clave + '"]');
         if (existing) return existing;
 
         var feedback = document.createElement('div');
@@ -200,8 +201,12 @@
         }
     }
 
+    // Permite activar el formato en campos agregados después (por ejemplo, filas nuevas de trabajadores)
+    window.amaruInicializarRut = function (raiz) {
+        (raiz || document).querySelectorAll('input[name="rut"], input[data-rut-input="true"]').forEach(inicializarCampoRut);
+    };
+
     document.addEventListener('DOMContentLoaded', function () {
-        var campos = document.querySelectorAll('input[name="rut"], input[data-rut-input="true"]');
-        campos.forEach(inicializarCampoRut);
+        window.amaruInicializarRut(document);
     });
 })();
