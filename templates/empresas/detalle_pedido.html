@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load formato %}
 
 {% block titulo %}Pedido {{ pedido.codigo }} · Empresas{% endblock %}
 
@@ -17,8 +18,34 @@
 
 {% if messages %}
     {% for msg in messages %}
-        <div class="alert alert-{{ msg.tags|default:'info' }}">{{ msg }}</div>
+        <div class="alert {% if msg.tags == 'error' %}alert-danger{% elif msg.tags == 'success' %}alert-success{% elif msg.tags == 'warning' %}alert-warning{% else %}alert-info{% endif %}">{{ msg }}</div>
     {% endfor %}
+{% endif %}
+
+{% if pedido.estado != 'cancelado' %}
+<div class="tarjeta mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h2 class="h5 mb-1">Pago del pedido</h2>
+            {% if pago.estado == 'Pago confirmado' %}
+                <p class="mb-0 text-success"><strong>Pago confirmado.</strong> Tu pedido ya está en gestión.</p>
+            {% elif pago.estado == 'Comprobante enviado' %}
+                <p class="mb-0 text-secondary">Recibimos tu comprobante. La óptica lo está revisando.</p>
+            {% elif pago.estado == 'Rechazado' %}
+                <p class="mb-0 text-danger"><strong>Comprobante rechazado.</strong>{% if pago.observacion %} Motivo: {{ pago.observacion }}{% endif %} Sube uno nuevo.</p>
+            {% else %}
+                <p class="mb-0 text-secondary">Para comenzar con tu pedido, realiza el pago por transferencia y sube el comprobante.</p>
+            {% endif %}
+        </div>
+        {% if pago.estado == 'Pago confirmado' %}
+            <a href="{% url 'pagar_pedido_empresa' pedido.codigo %}" class="btn btn-outline-secondary">Ver pago</a>
+        {% elif pago.estado == 'Comprobante enviado' %}
+            <a href="{% url 'pagar_pedido_empresa' pedido.codigo %}" class="btn btn-outline-primary">Ver estado del pago</a>
+        {% else %}
+            <a href="{% url 'pagar_pedido_empresa' pedido.codigo %}" class="btn btn-primary btn-lg">Pagar ahora</a>
+        {% endif %}
+    </div>
+</div>
 {% endif %}
 
 <div class="row g-3 mb-4">
@@ -37,7 +64,7 @@
     <div class="col-md-3">
         <div class="tarjeta h-100">
             <small class="text-secondary d-block">Monto referencial</small>
-            <strong class="fs-4">${{ pedido.total_monto }}</strong>
+            <strong class="fs-4">${{ pedido.total_monto|miles }}</strong>
         </div>
     </div>
     <div class="col-md-3">
@@ -63,7 +90,7 @@
                     <th>Producto</th>
                     <th>Modalidad receta</th>
                     <th>Estado receta</th>
-                    <th>Enlace / Garantía</th>
+                    <th>Enlace de receta / Garantía</th>
                 </tr>
             </thead>
             <tbody>
@@ -76,7 +103,7 @@
                     <td>
                         {{ item.producto.nombre|default:"Por definir" }}
                         <div class="small text-secondary">
-                            ${{ item.precio_unitario }}{% if item.filtro_azul %} · Con filtro azul{% endif %}
+                            ${{ item.precio_unitario|miles }}{% if item.lente_extras %} · {{ item.lente_extras|join:', ' }}{% endif %}
                         </div>
                     </td>
                     <td class="small">{{ item.get_modo_receta_display }}</td>
@@ -109,7 +136,7 @@
 
                         {% for gar in item.garantias.all %}
                             <div class="mt-1">
-                                <a href="{% url 'garantias_publico' %}?q={{ gar.codigo }}" class="badge bg-info text-dark text-decoration-none">
+                                <a href="{% url 'garantias_publico' %}?codigo={{ gar.codigo }}" class="badge bg-info text-dark text-decoration-none">
                                     Garantía {{ gar.codigo }} ({{ gar.get_estado_display }})
                                 </a>
                             </div>

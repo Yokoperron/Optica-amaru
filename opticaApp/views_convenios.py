@@ -1,11 +1,15 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from opticaApp.forms_entrega import ConstanciaEntregaForm
+from opticaApp.services_entrega import guardar_constancia
 from opticaApp.forms_convenios import (
     BeneficiarioPadronForm,
     ConsultaBeneficiarioConvenioForm,
@@ -13,7 +17,8 @@ from opticaApp.forms_convenios import (
     ConvenioAdminForm,
     SolicitudConvenioForm,
 )
-from opticaApp.models import Cliente
+from opticaApp.models import Cliente, ProductoLente
+from opticaApp.tratamientos import codigos_a_texto
 from opticaApp.models_convenios import (
     AutorizacionConvenio,
     BeneficiarioPadronConvenio,
@@ -26,6 +31,7 @@ from opticaApp.models_convenios import (
 )
 from opticaApp.qr_utils import generar_qr_svg
 from opticaApp.services_convenios import (
+    texto_declaracion_planilla,
     emitir_autorizacion_digital,
     generar_y_enviar_verificacion_externa,
     iniciar_flujo_solicitud_convenio,
@@ -36,7 +42,13 @@ from opticaApp.services_convenios import (
 
 
 def es_personal_optica(user):
-    return user.is_authenticated and (user.is_staff or user.is_superuser or user.groups.exists())
+    # Ser "staff" o estar en un grupo no basta: se exige algún permiso real de convenios.
+    return user.is_authenticated and (
+        user.is_superuser
+        or user.has_perm('opticaApp.view_solicitudconvenio')
+        or user.has_perm('opticaApp.view_convenio')
+        or user.has_perm('opticaApp.manage_convenio')
+    )
 
 
 def puede_gestionar_convenios(user):
@@ -97,11 +109,23 @@ def convenios_publico(request):
     })
 
 
-def solicitar_convenio(request, slug):
+def solicitar_convenio(request, slug, producto_id=None):
     convenio = get_object_or_404(Convenio, slug=slug)
     if not convenio.esta_vigente:
         messages.error(request, 'Este convenio no se encuentra vigente en este momento.')
         return redirect('convenios_publico')
+
+    # Igual que en clientes particulares: primero se elige el lente en el catálogo
+    # y recién ahí se llega al formulario, con ese lente ya guardado.
+    producto_url = None
+    if producto_id is not None:
+        producto_url = get_object_or_404(ProductoLente, pk=producto_id, publicado=True)
+        permitidos = convenio.productos_permitidos.filter(publicado=True)
+        if permitidos.exists() and not permitidos.filter(pk=producto_url.pk).exists():
+            messages.error(request, 'Ese lente no está disponible para este convenio. Elige otro del catálogo.')
+            return redirect(f"{reverse('catalogo')}?convenio={convenio.slug}")
+    elif request.method == 'GET':
+        return redirect(f"{reverse('catalogo')}?convenio={convenio.slug}")
 
     initial = {}
     if request.user.is_authenticated:
@@ -154,30 +178,54 @@ def solicitar_convenio(request, slug):
             if contacto_verificador is None:
                 contacto_verificador = convenio.contactos_verificadores.filter(activo=True).first()
 
+            producto_elegido = datos['producto']
+            monto = producto_elegido.precio  # el monto sale del catálogo, nunca del navegador
+            cuotas = datos['num_cuotas']
+            datos_pago = {
+                'monto_total': monto,
+                'num_cuotas': cuotas,
+                'fecha_firma': timezone.now(),
+                'texto_declaracion': texto_declaracion_planilla(
+                    cliente, convenio, producto_elegido, monto, cuotas,
+                ),
+                'firma_socio': form.firma_archivo(f'firma-{cliente.rut}.png'),
+            }
+
             solicitud = SolicitudConvenio.objects.create(
                 convenio=convenio,
                 cliente=cliente,
                 usuario=request.user if request.user.is_authenticated else None,
                 contacto_verificador=contacto_verificador,
-                tipo_lente=datos.get('tipo_lente'),
-                producto=datos.get('producto'),
+                tipo_lente=datos.get('tipo_lente') or producto_elegido.tipo_lente,
+                producto=producto_elegido,
                 marco_personalizado=(datos.get('marco_personalizado') or '').strip(),
                 filtro_azul=datos.get('filtro_azul', False),
+                tratamientos=codigos_a_texto(datos.get('tratamientos')),
                 receta=datos.get('receta') or '',
                 codigo_beneficiario_declarado=(datos.get('codigo_beneficiario_declarado') or '').strip(),
                 detalle_beneficio=(datos.get('detalle_beneficio') or '').strip(),
+                **datos_pago,
             )
             iniciar_flujo_solicitud_convenio(solicitud, request=request)
             request.session['convenio_beneficiario_rut'] = cliente.rut
             return redirect('convenio_solicitud_creada', codigo=solicitud.codigo)
     else:
+        if producto_url is not None:
+            initial['producto'] = producto_url.pk
+            initial['tipo_lente'] = producto_url.tipo_lente_id
         form = SolicitudConvenioForm(convenio=convenio, initial=initial)
+
+    producto_elegido = producto_url
+    if producto_elegido is None and form.is_bound:
+        producto_elegido = form.cleaned_data.get('producto')
 
     contactos_activos = convenio.contactos_verificadores.filter(activo=True)
     return render(request, 'convenios/solicitar_convenio.html', {
         'convenio': convenio,
         'form': form,
+        'producto_elegido': producto_elegido,
         'mostrar_selector_contacto': contactos_activos.count() > 1,
+        'precios': {str(p.pk): p.precio for p in form.fields['producto'].queryset},
     })
 
 
@@ -357,12 +405,35 @@ def verificacion_externa_responder(request, raw_token):
     if request.method == 'POST':
         decision = request.POST.get('decision', '').strip()
         comentario = request.POST.get('comentario', '').strip()
+        nombre_firmante = request.POST.get('nombre_firmante', '').strip()
+        cargo_firmante = request.POST.get('cargo_firmante', '').strip()
+
+        # Si faltan datos de la autorización, se vuelve a mostrar el formulario sin gastar el enlace.
+        if (
+            decision == 'confirmada'
+            and verificacion.solicitud.usa_planilla
+            and not (nombre_firmante and cargo_firmante)
+        ):
+            return render(request, 'convenios/verificacion_externa.html', {
+                'verificacion': verificacion,
+                'solicitud': verificacion.solicitud,
+                'convenio': verificacion.convenio,
+                'beneficiario': verificacion.beneficiario,
+                'incluir_rut': verificacion.convenio.incluir_rut_en_correo_verificacion,
+                'error_firmante': 'Para autorizar el descuento por planilla debes indicar tu nombre y tu cargo.',
+                'nombre_firmante': nombre_firmante,
+                'cargo_firmante': cargo_firmante,
+                'comentario': comentario,
+            }, status=400)
+
         try:
             procesar_respuesta_verificacion_externa(
                 verificacion,
                 decision=decision,
                 comentario=comentario,
                 request=request,
+                nombre_firmante=nombre_firmante,
+                cargo_firmante=cargo_firmante,
             )
             titulos = {
                 'confirmada': 'Confirmación registrada correctamente',
@@ -393,6 +464,8 @@ def verificacion_externa_responder(request, raw_token):
         'convenio': verificacion.convenio,
         'beneficiario': verificacion.beneficiario,
         'incluir_rut': verificacion.convenio.incluir_rut_en_correo_verificacion,
+        'nombre_firmante': verificacion.contacto_verificador.nombre,
+        'cargo_firmante': verificacion.contacto_verificador.cargo,
     })
 
 
@@ -857,23 +930,27 @@ def panel_convenios_verificar_qr(request, qr_token):
     solicitud = autorizacion.solicitud
 
     if request.method == 'POST' and request.POST.get('accion') == 'registrar_entrega':
-        receptor = request.POST.get('receptor_nombre', '')
-        observacion = request.POST.get('observacion_entrega', '')
-        try:
-            registrar_entrega_convenio(
-                solicitud,
-                usuario=request.user,
-                receptor_nombre=receptor,
-                observacion=observacion,
-                request=request,
-            )
-            messages.success(
-                request,
-                f'Entrega registrada correctamente para {solicitud.codigo} ({solicitud.cliente.nombre}).',
-            )
-            return redirect('panel_convenios_verificar_qr', qr_token=qr_token)
-        except ValidationError as exc:
-            messages.error(request, exc.message)
+        form_entrega = ConstanciaEntregaForm(request.POST)
+        if not form_entrega.is_valid():
+            messages.error(request, 'No se registró la entrega. ' + form_entrega.errores_en_texto())
+        else:
+            try:
+                with transaction.atomic():
+                    registrar_entrega_convenio(
+                        solicitud,
+                        usuario=request.user,
+                        receptor_nombre=form_entrega.cleaned_data['receptor_nombre'],
+                        observacion=form_entrega.cleaned_data['observacion'],
+                        request=request,
+                    )
+                    guardar_constancia(form_entrega, request.user, solicitud_convenio=solicitud)
+                messages.success(
+                    request,
+                    f'Entrega registrada correctamente para {solicitud.codigo} ({solicitud.cliente.nombre}).',
+                )
+                return redirect('panel_convenios_verificar_qr', qr_token=qr_token)
+            except ValidationError as exc:
+                messages.error(request, exc.message)
 
     puede_entregar_ahora = (
         solicitud.estado == 'lista_retiro'
@@ -894,6 +971,8 @@ def panel_convenios_verificar_qr(request, qr_token):
     return render(request, 'convenios/panel_verificar_qr.html', {
         'autorizacion': autorizacion,
         'solicitud': solicitud,
+        'constancia': solicitud.constancias.first(),
+        'form_entrega': ConstanciaEntregaForm(),
         'puede_entregar_ahora': puede_entregar_ahora,
         'motivo_bloqueo': motivo_bloqueo,
     })

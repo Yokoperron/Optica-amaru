@@ -9,6 +9,8 @@ from django.contrib.auth.views import LogoutView # vista que django ya trae, cie
 from opticaApp.views_usuarios import *
 
 urlpatterns = [
+    # Inicio de sesión del personal con diseño propio (va antes del admin para reemplazar su pantalla)
+    path('admin/login/', LoginPersonalView.as_view(), name='login_personal'),
     path('admin/', admin.site.urls),
 
     # Cliente (no necesita iniciar sesión, o yo creo q es lo mejor xq si no el meo show xdxd)
@@ -20,7 +22,7 @@ urlpatterns = [
     path('catalogo/', catalogo, name='catalogo'),
     path('catalogo/<slug:slug>/', catalogo_por_tipo, name='catalogo_por_tipo'),
     path('pedir-hora/', pedir_hora, name='pedir_hora'), #<- pedir hora
-    path('pedir-hora/listo/<int:idCita>/', cita_creada, name='cita_creada'), #<- pedir hora
+    path('pedir-hora/listo/<uuid:token>/', cita_creada, name='cita_creada'), #<- pedir hora
     path('panel/cita/<int:idCita>/estado/',actualizar_estado_cita,name='actualizar_estado_cita'),
     path('panel/calendario/', calendario_admin, name='calendario_admin'),
     path('panel/api/citas/', api_citas, name='api_citas'),
@@ -36,6 +38,7 @@ urlpatterns = [
     # Personal (pide iniciar sesión)
     path('panel/', lista_solicitudes, name='lista_solicitudes'),                         # HU03
     path('panel/<int:idSolicitud>/', detalle_solicitud, name='detalle_solicitud'),
+    path('panel/<int:idSolicitud>/entrega/', registrar_entrega_solicitud, name='registrar_entrega_solicitud'),
     path('salir/', LogoutView.as_view(), name = 'salir'), #cuando alguien entre a la direccion, django ejecuta la vista salir.
     path('panel/horario/', editar_horario, name='editar_horario'),
     path('pago/<str:folio>/',pagar_solicitud,name='pagar_solicitud'),
@@ -53,6 +56,7 @@ urlpatterns = [
     path('convenios/mis-solicitudes/<str:codigo>/', detalle_beneficiario_convenio, name='detalle_beneficiario_convenio'),
     path('convenios/solicitud/<str:codigo>/listo/', convenio_solicitud_creada, name='convenio_solicitud_creada'),
     path('convenios/<slug:slug>/solicitar/', solicitar_convenio, name='solicitar_convenio'),
+    path('convenios/<slug:slug>/solicitar/<int:producto_id>/', solicitar_convenio, name='solicitar_convenio_producto'),
 
     # Módulo de Convenios Digitales (personal y retiros)
     path('panel/convenios/', panel_convenios_dashboard, name='panel_convenios_dashboard'),
@@ -71,8 +75,11 @@ urlpatterns = [
     path('empresas/nuevo/', crear_pedido_empresarial, name='crear_pedido_empresarial'),
     path('empresas/seguimiento/', seguimiento_pedido_empresa, name='seguimiento_pedido_empresa'),
     path('empresas/pedido/<str:codigo>/', detalle_pedido_empresa, name='detalle_pedido_empresa'),
+    path('empresas/pedido/<str:codigo>/pago/', pagar_pedido_empresa, name='pagar_pedido_empresa'),
     path('empresas/receta/<uuid:token_receta>/', subir_receta_trabajador, name='subir_receta_trabajador'),
     path('panel/empresas/', panel_empresas_lista, name='panel_empresas_lista'),
+    path('panel/empresas/<str:codigo>/pago/', panel_empresa_revisar_pago, name='panel_empresa_revisar_pago'),
+    path('panel/empresas/<str:codigo>/entrega/', panel_empresa_registrar_entrega, name='panel_empresa_registrar_entrega'),
     path('panel/empresas/<str:codigo>/', panel_empresa_detalle, name='panel_empresa_detalle'),
 
     # Módulo de Garantías

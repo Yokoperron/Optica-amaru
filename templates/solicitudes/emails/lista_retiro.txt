@@ -1,0 +1,16 @@
+ÓPTICA AMARU · TUS LENTES ESTÁN LISTOS
+
+Hola {{ cliente.nombre }},
+
+¡Buenas noticias! Tus lentes ya están listos para retirar en Óptica Amaru.
+
+- Solicitud: {{ solicitud.folio }}
+{% if solicitud.producto %}- Lente: {{ solicitud.producto.nombre }}
+{% endif %}
+Para retirarlos, lleva:
+1. Tu cédula de identidad (debe coincidir con el RUT de la solicitud).
+2. Tu código de solicitud: {{ solicitud.folio }}
+
+Puedes revisar el estado de tu solicitud aquí: {{ url_estado }}
+
+Óptica Amaru

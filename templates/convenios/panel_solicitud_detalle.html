@@ -31,7 +31,7 @@
                 <tr><th>Código declarado</th><td>{{ solicitud.codigo_beneficiario_declarado|default:"No indicado" }}</td></tr>
                 <tr><th>Producto</th><td>{% if solicitud.producto %}{{ solicitud.producto.nombre }} (${{ solicitud.producto.precio }}){% else %}No seleccionado{% endif %}</td></tr>
                 {% if solicitud.marco_personalizado %}<tr><th>Marco descrito</th><td>{{ solicitud.marco_personalizado }}</td></tr>{% endif %}
-                <tr><th>Tipo / Filtro</th><td>{% if solicitud.tipo_lente %}{{ solicitud.tipo_lente.nombre }}{% else %}No especificado{% endif %}{% if solicitud.filtro_azul %} · Con filtro azul{% endif %}</td></tr>
+                <tr><th>Tipo / Filtro</th><td>{% if solicitud.tipo_lente %}{{ solicitud.tipo_lente.nombre }}{% else %}No especificado{% endif %}{% if solicitud.lente_extras %} · {{ solicitud.lente_extras|join:', ' }}{% endif %}</td></tr>
                 <tr>
                     <th>Receta</th>
                     <td>
@@ -39,9 +39,35 @@
                     </td>
                 </tr>
                 {% if solicitud.motivo_acreditacion %}<tr><th>Nota verificación</th><td>{{ solicitud.motivo_acreditacion }}</td></tr>{% endif %}
-                {% if solicitud.fecha_entrega %}<tr><th>Entrega</th><td>{{ solicitud.fecha_entrega|date:"d/m/Y H:i" }} por {{ solicitud.entregada_por.username|default:"Personal" }} (Receptor: {{ solicitud.receptor_nombre }})</td></tr>{% endif %}
+                {% if solicitud.fecha_entrega %}<tr><th>Entrega</th><td>{{ solicitud.fecha_entrega|date:"d/m/Y H:i" }} por {{ solicitud.entregada_por.username|default:"Personal" }} (Receptor: {{ solicitud.receptor_nombre }}){% with c=solicitud.constancias.first %}{% if c %} · RUT {{ c.receptor_rut }} · <a href="{{ c.firma.url }}" target="_blank" rel="noopener noreferrer">Ver firma</a>{% endif %}{% endwith %}</td></tr>{% endif %}
             </table>
         </div>
+
+        {% if solicitud.usa_planilla %}
+        <div class="tarjeta mb-4">
+            <h2 class="h5 mb-3">Pago por planilla en cuotas</h2>
+            <table class="table mb-3">
+                <tr><th>Monto total</th><td>{{ solicitud.monto_total_fmt }}</td></tr>
+                <tr><th>Cuotas</th><td>{{ solicitud.num_cuotas }} de {{ solicitud.valor_cuota_fmt }}</td></tr>
+                <tr>
+                    <th>Autorización de la institución</th>
+                    <td>
+                        {% if verificacion_actual and verificacion_actual.autorizo_descuento %}
+                            Autorizado por <strong>{{ verificacion_actual.nombre_firmante }}</strong>, {{ verificacion_actual.cargo_firmante }}
+                            <span class="text-secondary small">({{ verificacion_actual.fecha_respuesta|date:"d/m/Y H:i" }})</span>
+                        {% else %}
+                            <span class="text-secondary">Pendiente</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            </table>
+            <p class="small fw-semibold mb-1">Firma del socio · {{ solicitud.fecha_firma|date:"d/m/Y H:i" }}</p>
+            {% if solicitud.firma_socio %}
+                <img src="{{ solicitud.firma_socio.url }}" alt="Firma del socio" class="border rounded-3 bg-white mb-2" style="max-width:340px;width:100%;">
+            {% endif %}
+            <p class="small text-secondary mb-0">{{ solicitud.texto_declaracion }}</p>
+        </div>
+        {% endif %}
 
         <div class="tarjeta mb-4">
             <h2 class="h5 mb-3">Verificación externa por enlace seguro</h2>

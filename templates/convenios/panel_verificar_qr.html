@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block titulo %}Verificación QR · {{ autorizacion.codigo_autorizacion }}{% endblock %}
 
 {% block contenido %}
@@ -36,27 +37,20 @@
         </table>
 
         {% if puede_entregar_ahora %}
-        <form method="post" class="p-3 rounded-3 bg-light">
-            {% csrf_token %}
-            <input type="hidden" name="accion" value="registrar_entrega">
-            <h2 class="h5 mb-3">Registrar entrega presencial</h2>
-            <div class="mb-3">
-                <label class="form-label small" for="id_receptor">Nombre de quien retira</label>
-                <input type="text" id="id_receptor" name="receptor_nombre" class="form-control" value="{{ solicitud.cliente.nombre }}" required>
-            </div>
-            <div class="mb-3">
-                <label class="form-label small" for="id_obs_entrega">Observación de entrega (opcional)</label>
-                <input type="text" id="id_obs_entrega" name="observacion_entrega" class="form-control" placeholder="Ej: Cédula verificada conforme">
-            </div>
-            <button type="submit" class="btn btn-success btn-lg w-100" onclick="return confirm('¿Confirmas la entrega de este pedido?')">
-                Confirmar y registrar entrega ✓
-            </button>
-        </form>
+            {% include 'includes/entrega_firma.html' with accion_url='' nombre_sugerido=solicitud.cliente.nombre %}
         {% else %}
-        <div class="alert alert-warning mb-0">
-            <strong>Entrega bloqueada:</strong> {{ motivo_bloqueo }}
-        </div>
+            {% if constancia %}
+                <h2 class="h5 mb-3">Entrega registrada</h2>
+                {% include 'includes/entrega_constancia.html' %}
+            {% endif %}
+            <div class="alert alert-warning mb-0">
+                <strong>Entrega bloqueada:</strong> {{ motivo_bloqueo }}
+            </div>
         {% endif %}
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/firma-entrega.js' %}" defer></script>
 {% endblock %}

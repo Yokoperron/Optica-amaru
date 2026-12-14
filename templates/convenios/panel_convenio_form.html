@@ -54,6 +54,21 @@
             <label class="check">{{ form.requiere_receta }} <span>Receta obligatoria</span></label>
         </div>
 
+        <div class="p-3 rounded-3 bg-light border mb-4">
+            <p class="fw-semibold mb-2">Forma de pago</p>
+            <div class="row g-3 align-items-end">
+                <div class="col-md-8">
+                    <p class="mb-0 small text-secondary">Los convenios se pagan por planilla en cuotas: el socio firma y la institución autoriza el descuento.</p>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="{{ form.max_cuotas.id_for_label }}">Máximo de cuotas</label>
+                    {{ form.max_cuotas }}
+                    {% if form.max_cuotas.errors %}<div class="text-danger small mt-1">{{ form.max_cuotas.errors|striptags }}</div>{% endif %}
+                </div>
+            </div>
+            <div class="form-text mt-2">Con 1 cuota se descuenta el total de una sola vez.</div>
+        </div>
+
         <button type="submit" class="btn btn-primary btn-lg">Guardar convenio</button>
     </form>
 </div>

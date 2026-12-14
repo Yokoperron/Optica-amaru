@@ -35,6 +35,13 @@
                 </div>
             {% endif %}
 
+            {% if solicitud.usa_planilla %}
+            <div class="p-3 rounded-3 bg-light border mb-3 small">
+                <strong>Pago por planilla:</strong> {{ solicitud.monto_total_fmt }} en {{ solicitud.num_cuotas }} cuota{{ solicitud.num_cuotas|pluralize }} de {{ solicitud.valor_cuota_fmt }}.
+                {% if solicitud.fecha_firma %}<div class="text-secondary mt-1">Firmaste esta autorización el {{ solicitud.fecha_firma|date:"d/m/Y H:i" }}.</div>{% endif %}
+            </div>
+            {% endif %}
+
             {% if verificacion %}
             <div class="p-3 rounded-3 bg-light border mb-3 small">
                 <div class="d-flex justify-content-between flex-wrap gap-2">

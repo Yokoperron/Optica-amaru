@@ -10,8 +10,9 @@ Datos de la solicitud:
 {% if incluir_rut %}- RUT: {{ solicitud.cliente.rut }}
 {% endif %}- Institución: {{ convenio.institucion|default:convenio.nombre }}
 - Fecha de solicitud: {{ solicitud.fecha_creacion|date:"d/m/Y H:i" }}
-
-Por favor, ingresa al siguiente enlace seguro para confirmar o rechazar la pertenencia:
+{% if solicitud.usa_planilla %}- Descuento por planilla solicitado: {{ solicitud.monto_total_fmt }} en {{ solicitud.num_cuotas }} cuota{{ solicitud.num_cuotas|pluralize }} de {{ solicitud.valor_cuota_fmt }}
+{% endif %}
+Por favor, ingresa al siguiente enlace seguro para confirmar o rechazar la pertenencia{% if solicitud.usa_planilla %} y autorizar el descuento por planilla{% endif %}:
 {{ url_verificacion }}
 
 Fecha límite de respuesta: {{ verificacion.fecha_expiracion|date:"d/m/Y H:i" }}

@@ -9,6 +9,9 @@ from django.db.models import Q
 from django.shortcuts import render, redirect, get_object_or_404
 from opticaApp.models import *
 from opticaApp.forms import *     # trae los formularios y la función rut_valido
+from opticaApp.forms_entrega import ConstanciaEntregaForm
+from opticaApp.services_entrega import guardar_constancia
+from opticaApp.tratamientos import codigos_a_texto
 from django.views.decorators.http import require_POST, require_GET
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.http import JsonResponse
@@ -64,7 +67,36 @@ def inicio(request):
 from django.db.models import Count
 
 
+def _convenio_en_curso(request):
+    """Convenio con el que el cliente está eligiendo su lente.
+
+    Solo se activa con /catalogo/?convenio=<slug>. No se recuerda en la sesión: los enlaces
+    del propio catálogo (categorías) llevan el parámetro, y el catálogo normal
+    (menú, inicio) sigue siendo siempre el de clientes particulares.
+    """
+    from opticaApp.models_convenios import Convenio
+
+    slug = (request.GET.get('convenio') or '').strip()
+    if not slug:
+        return None
+    convenio = Convenio.objects.filter(slug=slug).first()
+    if convenio is None or not convenio.esta_vigente:
+        return None
+    return convenio
+
+
+def _limitar_a_productos_del_convenio(lentes, convenio):
+    """Si el convenio tiene una lista de productos permitidos, solo se muestran esos."""
+    if convenio is None:
+        return lentes
+    permitidos = convenio.productos_permitidos.filter(publicado=True)
+    if permitidos.exists():
+        return lentes.filter(pk__in=permitidos.values('pk'))
+    return lentes
+
+
 def catalogo(request):
+    convenio_en_curso = _convenio_en_curso(request)
     tipos = TipoLente.objects.filter(activo=True).annotate(
         total_productos=Count('productos', filter=Q(productos__publicado=True))
     ).order_by('orden', 'nombre')
@@ -72,16 +104,21 @@ def catalogo(request):
         publicado=True,
         tipo_lente__isnull=True,
     ).count()
-    lentes_destacados = ProductoLente.objects.filter(publicado=True).select_related('tipo_lente').order_by('nombre')
+    lentes_destacados = _limitar_a_productos_del_convenio(
+        ProductoLente.objects.filter(publicado=True).select_related('tipo_lente').order_by('nombre'),
+        convenio_en_curso,
+    )
     return render(request, 'catalogo.html', {
         'tipos': tipos,
         'sin_categoria_count': sin_categoria_count,
         'lentes': lentes_destacados,
         'tipo_actual': None,
+        'convenio_en_curso': convenio_en_curso,
     })
 
 
 def catalogo_por_tipo(request, slug):
+    convenio_en_curso = _convenio_en_curso(request)
     tipos = TipoLente.objects.filter(activo=True).annotate(
         total_productos=Count('productos', filter=Q(productos__publicado=True))
     ).order_by('orden', 'nombre')
@@ -101,7 +138,8 @@ def catalogo_por_tipo(request, slug):
         'tipos': tipos,
         'tipo_actual': tipo_actual,
         'es_otros': slug == 'otros',
-        'lentes': lentes,
+        'lentes': _limitar_a_productos_del_convenio(lentes, convenio_en_curso),
+        'convenio_en_curso': convenio_en_curso,
     })
 
 
@@ -123,7 +161,7 @@ def solicitar(request, producto_id=None):
             estado_inicial = Estado.objects.order_by('orden').first()    # el primer estado: "Recibida"
 
             if estado_inicial is None:
-                form.add_error(None, 'Faltan datos en la base (tipos de lente y estados). Importen base.sql en phpMyAdmin.')
+                form.add_error(None, 'Faltan datos en la base (tipos de lente y estados). Ejecuten: python manage.py cargar_datos_iniciales')
             else:
                 # get_or_create: si ya existe un cliente con ese RUT lo usa; si no, lo crea
                 cliente, creado = Cliente.objects.get_or_create(
@@ -138,12 +176,14 @@ def solicitar(request, producto_id=None):
                     producto=producto_seleccionado,
                     marco_personalizado=datos.get('marco_personalizado', '').strip(),
                     filtro_azul=datos['filtro_azul'],
+                    tratamientos=codigos_a_texto(datos.get('tratamientos')),
                     indicaciones=datos['indicaciones'],
                     fecha_entrega=date.today() + timedelta(days=7),    # estimamos 7 días
-                    direccion=datos['direccion'],
-                    comuna=datos['comuna'],
-                    ciudad=datos['ciudad'],
-                    referencia=datos['referencia'],
+                    # Se retira en la óptica: la dirección queda vacía (los campos existen por las solicitudes antiguas).
+                    direccion='',
+                    comuna='',
+                    ciudad='',
+                    referencia='',
                 )
                 if datos['receta'] and not datos['sin_receta']:
                     solicitud.receta = datos['receta']
@@ -284,7 +324,19 @@ def consultar_estado(request):
         if form.is_valid():
             rut = rut_valido(form.cleaned_data['rut'])
             folio = form.cleaned_data['folio'].strip().upper()
-            if rut is not None:
+
+            # Una sola pantalla para todos: el prefijo del código dice de qué tipo es la solicitud.
+            if rut is not None and folio.startswith('CNV-'):
+                from opticaApp.models_convenios import SolicitudConvenio
+                if SolicitudConvenio.objects.filter(cliente__rut=rut, codigo=folio).exists():
+                    request.session['convenio_beneficiario_rut'] = rut
+                    return redirect('detalle_beneficiario_convenio', codigo=folio)
+            elif rut is not None and folio.startswith('EMP-'):
+                from opticaApp.models_empresas import PedidoEmpresarial
+                if PedidoEmpresarial.objects.filter(codigo=folio, empresa_rut=rut).exists():
+                    request.session[f'empresa_autorizada_{folio}'] = True
+                    return redirect('detalle_pedido_empresa', codigo=folio)
+            elif rut is not None:
                 # Se busca una solicitud que tenga ESE código Y que sea de ESE cliente
                 solicitud = Solicitud.objects.select_related('cliente', 'tipo', 'estado', 'producto').filter(
                     folio=folio,
@@ -419,12 +471,22 @@ def detalle_solicitud(request, idSolicitud):
     if request.method == 'POST':
         if not request.user.has_perm('opticaApp.change_solicitud'):
             raise PermissionDenied
+        estado_anterior = solicitud.estado.orden      # antes de que el formulario lo cambie
         form = EstadoForm(request.POST, instance=solicitud)
 
 
         if form.is_valid():
 
             nuevo_estado = form.cleaned_data['estado']
+
+            # Entregada solo se alcanza registrando la entrega con la firma de quien retira.
+            if nuevo_estado.orden == 6 and estado_anterior != 6 and not solicitud.constancias.exists():
+                messages.error(
+                    request,
+                    'Para marcar la solicitud como Entregada registra la entrega con la firma de quien retira '
+                    '(recuadro "Entrega de los lentes" más abajo).'
+                )
+                return redirect('detalle_solicitud', idSolicitud=idSolicitud)
 
             if nuevo_estado.orden >= 3:
 
@@ -452,6 +514,31 @@ def detalle_solicitud(request, idSolicitud):
                 'El estado de la solicitud se actualizó correctamente.'
             )
 
+            # 5 = Lista para retiro: se le avisa al cliente por correo (solo la primera vez que llega a ese estado).
+            if nuevo_estado.orden == 5 and estado_anterior != 5:
+                from opticaApp.services_solicitudes import avisar_lista_para_retiro
+                if avisar_lista_para_retiro(solicitud, request):
+                    messages.info(request, 'Se avisó al cliente por correo que sus lentes están listos para retirar.')
+                else:
+                    messages.info(
+                        request,
+                        'No se pudo avisar por correo (el cliente no tiene correo o el envío no está configurado). '
+                        'Conviene avisarle por teléfono.'
+                    )
+
+            # 6 = Entregada: al entregar el lente nace su garantía y se avisa al cliente.
+            if nuevo_estado.orden == 6:
+                from opticaApp.services_garantias import activar_garantia_solicitud
+                garantia, correo_enviado = activar_garantia_solicitud(solicitud, request)
+                if garantia and correo_enviado:
+                    messages.info(request, 'Se activó la garantía y se avisó al cliente por correo.')
+                elif garantia:
+                    messages.info(
+                        request,
+                        'Se activó la garantía del cliente. No se pudo enviar el correo '
+                        '(el cliente no tiene correo o el envío no está configurado).'
+                    )
+
             return redirect(
                 'detalle_solicitud',
                 idSolicitud=idSolicitud
@@ -471,8 +558,56 @@ def detalle_solicitud(request, idSolicitud):
             'solicitud': solicitud,
             'form': form,
             'pago': pago,
+            'constancia': solicitud.constancias.first(),
+            'form_entrega': ConstanciaEntregaForm(),
         }
     )
+
+
+# Entrega de los lentes: quien retira indica su nombre y RUT y firma en pantalla.
+@login_required
+@permission_required('opticaApp.change_solicitud', raise_exception=True)
+@require_POST
+def registrar_entrega_solicitud(request, idSolicitud):
+    solicitud = get_object_or_404(Solicitud.objects.select_related('cliente', 'estado'), pk=idSolicitud)
+    destino = redirect('detalle_solicitud', idSolicitud=idSolicitud)
+
+    if solicitud.estado.orden != 5:
+        messages.error(request, 'La entrega solo se puede registrar cuando la solicitud está en "Lista para retiro".')
+        return destino
+
+    if not PagoSolicitud.objects.filter(solicitud=solicitud, estado='Pago confirmado').exists():
+        messages.error(request, 'No se puede entregar: la solicitud no tiene un pago confirmado.')
+        return destino
+
+    form_entrega = ConstanciaEntregaForm(request.POST)
+    if not form_entrega.is_valid():
+        messages.error(request, 'No se registró la entrega. ' + form_entrega.errores_en_texto())
+        return destino
+
+    entregada = Estado.objects.filter(orden=6).first()
+    if entregada is None:
+        messages.error(request, 'No existe el estado "Entregada" en el sistema.')
+        return destino
+
+    with transaction.atomic():
+        guardar_constancia(form_entrega, request.user, solicitud=solicitud)
+        solicitud.estado = entregada
+        solicitud.save()
+
+    messages.success(request, 'Entrega registrada con la firma de quien retira.')
+
+    from opticaApp.services_garantias import activar_garantia_solicitud
+    garantia, correo_enviado = activar_garantia_solicitud(solicitud, request)
+    if garantia and correo_enviado:
+        messages.info(request, 'Se activó la garantía y se avisó al cliente por correo.')
+    elif garantia:
+        messages.info(
+            request,
+            'Se activó la garantía del cliente. No se pudo enviar el correo '
+            '(el cliente no tiene correo o el envío no está configurado).'
+        )
+    return destino
 
 
 # Pantalla del personal para editar el horario de atención (tabla HorarioAtencion).
@@ -539,17 +674,12 @@ def pedir_hora(request):
                                 'acepta_datos': datos['acepta_datos']
                             }
                         )
-                        if not creado:
-                            cliente.nombre = datos['nombre']
-                            cliente.contacto = datos['contacto']
-                            cliente.telefono = datos['telefono']
-                            cliente.email = datos['email']
-                            cliente.acepta_datos = datos['acepta_datos']
-                            cliente.save(update_fields=['nombre', 'contacto', 'telefono', 'email', 'acepta_datos'])
+                        # Si el RUT ya existe NO se tocan sus datos: cualquiera podría
+                        # reservar con el RUT de otra persona y cambiarle el correo o teléfono.
                         cita = Cita.objects.create(
                             cliente=cliente, fecha=datos['fecha'], hora=datos['hora'], motivo=datos['motivo']
                         )
-                        return redirect('cita_creada', idCita=cita.idCita)
+                        return redirect('cita_creada', token=cita.token_cancelacion)
             except IntegrityError:
                 form.add_error('hora', 'Ese horario ya fue reservado. Selecciona otro.')
     else:
@@ -572,10 +702,12 @@ def pedir_hora(request):
     })
 
 
-def cita_creada(request, idCita):
+def cita_creada(request, token):
+    # Se busca por un código imposible de adivinar (no por el número correlativo),
+    # porque esta pantalla muestra el RUT y el código para cancelar la hora.
     cita = get_object_or_404(
         Cita.objects.select_related('cliente'),
-        idCita=idCita
+        token_cancelacion=token
     )
 
     return render(request, 'cita_creada.html', {'cita': cita})

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load formato %}
 
 {% block titulo %}Nuevo pedido empresarial · Óptica Amaru{% endblock %}
 
@@ -53,9 +54,9 @@
                 {{ form.contacto_telefono.errors }}
             </div>
             <div class="col-12">
-                <label class="form-label">Dirección de despacho o retiro</label>
-                {{ form.direccion_despacho }}
-                {{ form.direccion_despacho.errors }}
+                <div class="alert alert-info mb-0 py-2">
+                    Los lentes se retiran en Óptica Amaru. Quien retire debe presentar su cédula y el código del pedido.
+                </div>
             </div>
             <div class="col-12">
                 <label class="form-label">Notas generales (opcional)</label>
@@ -76,35 +77,37 @@
         </div>
 
         <div id="lista-trabajadores" class="d-flex flex-column gap-3">
-            <div class="border rounded p-3 bg-light trabajador-fila" data-index="0">
+            {% for f in filas %}
+            <div class="border rounded p-3 bg-light trabajador-fila {% if f.error %}border-danger{% endif %}" data-index="{{ forloop.counter0 }}">
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <strong class="trabajador-titulo">Trabajador #1</strong>
+                    <strong class="trabajador-titulo">Trabajador #{{ forloop.counter }}</strong>
                     <button type="button" class="btn btn-sm btn-outline-danger btn-quitar d-none">Quitar</button>
                 </div>
+                {% if f.error %}<div class="text-danger small mb-2 aviso-fila">{{ f.error }}</div>{% endif %}
                 <div class="row g-3">
                     <div class="col-md-4">
                         <label class="form-label">Nombre completo</label>
-                        <input type="text" name="trabajador_nombre" class="form-control" required>
+                        <input type="text" name="trabajador_nombre" class="form-control" value="{{ f.nombre|default:'' }}" required>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">RUT trabajador</label>
-                        <input type="text" name="trabajador_rut" class="form-control" placeholder="12.345.678-9" required>
+                        <input type="text" name="trabajador_rut" class="form-control" placeholder="12.345.678-9" data-rut-input="true" value="{{ f.rut|default:'' }}" required>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">Correo (opcional)</label>
-                        <input type="email" name="trabajador_correo" class="form-control">
+                        <input type="email" name="trabajador_correo" class="form-control" value="{{ f.correo|default:'' }}">
                     </div>
                     <div class="col-md-2">
                         <label class="form-label">Cargo / Área</label>
-                        <input type="text" name="cargo_area" class="form-control" placeholder="Obra / Admin">
+                        <input type="text" name="cargo_area" class="form-control" placeholder="Obra / Admin" value="{{ f.cargo|default:'' }}">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Producto del catálogo</label>
                         <select name="producto_id" class="form-select" required>
                             <option value="">Selecciona un lente...</option>
                             {% for p in productos %}
-                                <option value="{{ p.id }}" {% if producto_preseleccionado_id == p.id|stringformat:"s" %}selected{% endif %}>
-                                    {% if p.tipo_lente %}[{{ p.tipo_lente.nombre }}] {% endif %}{{ p.nombre }} ({{ p.marca }}) - ${{ p.precio }}
+                                <option value="{{ p.id }}" {% if f.producto_id == p.id|stringformat:"s" %}selected{% endif %}>
+                                    {% if p.tipo_lente %}[{{ p.tipo_lente.nombre }}] {% endif %}{{ p.nombre }} ({{ p.marca }}) - ${{ p.precio|miles }}
                                 </option>
                             {% endfor %}
                         </select>
@@ -112,29 +115,39 @@
                     <div class="col-md-4">
                         <label class="form-label">¿Cómo entregará su receta?</label>
                         <select name="modo_receta" class="form-select select-modo-receta">
-                            <option value="enlace_trabajador">El trabajador sube su receta por enlace privado</option>
-                            <option value="adjunta_empresa">Adjuntar receta ahora</option>
-                            <option value="evaluacion_optica">El trabajador agendará evaluación en óptica</option>
-                            <option value="sin_receta">Sin receta (lente neutro / seguridad)</option>
+                            <option value="enlace_trabajador" {% if f.modo == 'enlace_trabajador' %}selected{% endif %}>El trabajador sube su receta por enlace privado</option>
+                            <option value="adjunta_empresa" {% if f.modo == 'adjunta_empresa' %}selected{% endif %}>Adjuntar receta ahora</option>
+                            <option value="evaluacion_optica" {% if f.modo == 'evaluacion_optica' %}selected{% endif %}>El trabajador agendará evaluación en óptica</option>
+                            <option value="sin_receta" {% if f.modo == 'sin_receta' %}selected{% endif %}>Sin receta (lente neutro / seguridad)</option>
                         </select>
                     </div>
-                    <div class="col-md-2 d-flex align-items-end">
-                        <div class="form-check mb-2">
-                            <input type="checkbox" name="filtro_azul_0" class="form-check-input check-filtro" id="filtro_0">
-                            <label class="form-check-label" for="filtro_0">Filtro azul</label>
+                    <div class="col-12 caja-tratamientos">
+                        <span class="form-label d-block mb-1">Tratamientos del lente <small class="text-secondary">(opcional; la óptica confirma disponibilidad y valor)</small></span>
+                        <div class="d-flex flex-wrap gap-3">
+                            <div class="form-check">
+                                <input type="checkbox" name="filtro_azul_{{ forloop.counter0 }}" class="form-check-input check-filtro" id="filtro_{{ forloop.counter0 }}" {% if f.filtro_azul %}checked{% endif %}>
+                                <label class="form-check-label" for="filtro_{{ forloop.counter0 }}">Filtro de luz azul</label>
+                            </div>
+                            {% for codigo, nombre in tratamientos_opciones %}
+                            <div class="form-check">
+                                <input type="checkbox" name="tratamientos_{{ forloop.parentloop.counter0 }}" value="{{ codigo }}" class="form-check-input check-trat" id="trat_{{ forloop.parentloop.counter0 }}_{{ codigo }}" {% if codigo in f.tratamientos %}checked{% endif %}>
+                                <label class="form-check-label" for="trat_{{ forloop.parentloop.counter0 }}_{{ codigo }}">{{ nombre }}</label>
+                            </div>
+                            {% endfor %}
                         </div>
                     </div>
                     <div class="col-md-6 caja-archivo-receta d-none">
                         <label class="form-label">Archivo de receta (imagen o PDF)</label>
-                        <input type="file" name="receta_0" class="form-control input-archivo-receta" accept=".pdf,image/*">
+                        <input type="file" name="receta_{{ forloop.counter0 }}" class="form-control input-archivo-receta" accept=".pdf,image/*">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Indicaciones ópticas (opcional)</label>
-                        <input type="text" name="indicaciones_opticas" class="form-control" placeholder="Ej: Lente bifocal / uso exterior">
+                        <input type="text" name="indicaciones_opticas" class="form-control" placeholder="Ej: Lente bifocal / uso exterior" value="{{ f.indicaciones|default:'' }}">
                     </div>
                     <input type="hidden" name="trabajador_telefono" value="">
                 </div>
             </div>
+            {% endfor %}
         </div>
     </div>
 
@@ -162,7 +175,14 @@ document.addEventListener('DOMContentLoaded', function () {
             const check = fila.querySelector('.check-filtro');
             check.name = `filtro_azul_${idx}`;
             check.id = `filtro_${idx}`;
-            fila.querySelector('.form-check-label').setAttribute('for', `filtro_${idx}`);
+            check.nextElementSibling.setAttribute('for', `filtro_${idx}`);
+
+            fila.querySelectorAll('.check-trat').forEach(chk => {
+                const codigo = chk.value;
+                chk.name = `tratamientos_${idx}`;
+                chk.id = `trat_${idx}_${codigo}`;
+                chk.nextElementSibling.setAttribute('for', `trat_${idx}_${codigo}`);
+            });
 
             const archivo = fila.querySelector('.input-archivo-receta');
             archivo.name = `receta_${idx}`;
@@ -184,22 +204,34 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    vincularEventosFila(contenedor.querySelector('.trabajador-fila'));
+    contenedor.querySelectorAll('.trabajador-fila').forEach(vincularEventosFila);
+    actualizarIndices();
 
     btnAgregar.addEventListener('click', function () {
-        const plantilla = contenedor.querySelector('.trabajador-fila');
-        const nueva = plantilla.cloneNode(true);
+        const filas = contenedor.querySelectorAll('.trabajador-fila');
+        const anterior = filas[filas.length - 1];
+        const nueva = anterior.cloneNode(true);
+        nueva.classList.remove('border-danger');
+        const aviso = nueva.querySelector('.aviso-fila');
+        if (aviso) aviso.remove();
+        // El formato de RUT se vuelve a activar solo en la fila nueva: se quitan los restos de la copiada
+        nueva.querySelectorAll('.rut-feedback').forEach(el => el.remove());
+        nueva.querySelectorAll('[data-rut-init]').forEach(el => {
+            el.removeAttribute('data-rut-init');
+            el.classList.remove('is-valid', 'is-invalid');
+        });
         nueva.querySelectorAll('input').forEach(inp => {
             if (inp.type === 'checkbox') {
-                inp.checked = false;
-            } else {
+                // el filtro azul y los tratamientos se copian de la fila anterior, igual que el lente
+            } else if (inp.type !== 'hidden') {
                 inp.value = '';
             }
         });
-        nueva.querySelectorAll('select').forEach(sel => {
-            sel.selectedIndex = 0;
-        });
+        // El lente y la forma de entregar la receta se copian de la fila anterior (suelen repetirse)
+        nueva.querySelector('select[name=producto_id]').value = anterior.querySelector('select[name=producto_id]').value;
+        nueva.querySelector('.select-modo-receta').value = anterior.querySelector('.select-modo-receta').value;
         contenedor.appendChild(nueva);
+        if (window.amaruInicializarRut) window.amaruInicializarRut(nueva);
         vincularEventosFila(nueva);
         actualizarIndices();
     });

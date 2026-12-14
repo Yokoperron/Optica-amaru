@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block titulo %}Acceso del personal · Óptica Amaru{% endblock %}
+
+{% block contenido %}
+<div class="container py-4 py-md-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-5 col-xl-4">
+
+            <div class="text-center mb-4">
+                <img src="{% static 'img/logo.png' %}" alt="Óptica Amaru" style="max-height: 64px;" class="mb-3">
+                <p class="etiqueta-azul mb-1">Acceso del personal</p>
+                <h1 class="h2 mb-1">Inicia sesión</h1>
+                <p class="text-secondary mb-0">Ingresa con tu usuario para gestionar solicitudes, pagos y entregas.</p>
+            </div>
+
+            <form method="post" class="tarjeta" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ next }}">
+
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger py-2" role="alert">
+                    {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                </div>
+                {% endif %}
+
+                {% if user.is_authenticated %}
+                <div class="alert alert-warning py-2" role="alert">
+                    Ya iniciaste sesión como <strong>{{ user.get_username }}</strong>, pero esa cuenta no tiene acceso a esta página.
+                    Puedes entrar con otra cuenta.
+                </div>
+                {% endif %}
+
+                <div class="mb-3">
+                    <label class="form-label" for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+                    {{ form.username }}
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+                    {{ form.password }}
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg w-100">Entrar</button>
+            </form>
+
+            <p class="text-center mt-3 mb-0">
+                <a href="{% url 'inicio' %}" class="text-decoration-none">← Volver al inicio</a>
+            </p>
+            <p class="text-center text-secondary small mt-2">
+                ¿Problemas para entrar? Avísale a la gerente de la óptica.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

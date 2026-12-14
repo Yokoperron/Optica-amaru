@@ -71,8 +71,8 @@
                 {% if convenio.fecha_termino %}
                     <p class="small text-secondary mb-2">Válido hasta el {{ convenio.fecha_termino|date:"d/m/Y" }}</p>
                 {% endif %}
-                <a href="{% url 'solicitar_convenio' convenio.slug %}" class="btn btn-primary w-100">
-                    Solicitar con este convenio →
+                <a href="{% url 'catalogo' %}?convenio={{ convenio.slug }}" class="btn btn-primary w-100">
+                    Elegir mi lente →
                 </a>
             </div>
         </article>

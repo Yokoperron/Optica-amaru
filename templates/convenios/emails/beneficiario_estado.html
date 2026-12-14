@@ -15,6 +15,23 @@
         <p style="margin:0 0 6px;"><strong>Convenio:</strong> {{ solicitud.convenio.nombre }}</p>
         <p style="margin:0;"><strong>Estado:</strong> {{ solicitud.get_estado_display }}</p>
       </div>
+      {% if garantia %}
+      <div style="background:#ecfdf3;border:1px solid #b7e4c7;border-radius:10px;padding:16px;margin:18px 0;">
+        <p style="margin:0 0 6px;font-size:15px;"><strong>Tu garantía ya está activa</strong></p>
+        <p style="margin:0 0 6px;color:#334155;line-height:1.5;">
+          Tus lentes tienen <strong>{{ garantia.meses_vigencia }} meses de garantía</strong>, hasta el <strong>{{ garantia.fecha_vencimiento|date:"d/m/Y" }}</strong>.
+        </p>
+        <p style="margin:0;color:#475569;font-size:14px;line-height:1.5;">{{ garantia.cobertura }}</p>
+        <p style="margin:12px 0 0;color:#475569;font-size:14px;">
+          Si necesitas reclamarla, ingresa con tu RUT y el código <strong>{{ solicitud.codigo }}</strong>.
+        </p>
+        {% if url_garantia %}
+        <p style="margin:14px 0 0;">
+          <a href="{{ url_garantia }}" style="display:inline-block;background:#198754;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 18px;border-radius:10px;">Ver o reclamar mi garantía →</a>
+        </p>
+        {% endif %}
+      </div>
+      {% endif %}
       {% if url_portal %}
       <p style="text-align:center;margin:20px 0 0;">
         <a href="{{ url_portal }}" style="display:inline-block;background:#0b6ba8;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:10px;">

@@ -1,0 +1,7 @@
+{# Muestra la constancia ya registrada. Variable: constancia #}
+<table class="table mb-3">
+    <tr><th>Retiró</th><td>{{ constancia.receptor_nombre }} ({{ constancia.receptor_rut }})</td></tr>
+    <tr><th>Fecha</th><td>{{ constancia.fecha|date:"d/m/Y H:i" }}{% if constancia.registrado_por %} · registrado por {{ constancia.registrado_por.username }}{% endif %}</td></tr>
+    {% if constancia.observacion %}<tr><th>Observación</th><td>{{ constancia.observacion }}</td></tr>{% endif %}
+    <tr><th>Firma</th><td><img src="{{ constancia.firma.url }}" alt="Firma de {{ constancia.receptor_nombre }}" style="max-width:320px;width:100%;border:1px solid #dfe7f2;border-radius:10px;background:#fff;"></td></tr>
+</table>

@@ -1,0 +1,37 @@
+{# Recepción de los lentes: nombre y RUT de quien retira + su firma. Variables: form_entrega, accion_url, nombre_sugerido #}
+<form method="post" action="{{ accion_url }}" class="p-3 rounded-3 bg-light" data-firma-entrega data-confirmar="¿Confirmas la entrega de los lentes? Quedará registrada con la firma de quien retira." novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="accion" value="registrar_entrega">
+    <h2 class="h5 mb-1">Registrar entrega de los lentes</h2>
+    <p class="small text-secondary mb-3">Verifica la cédula de quien retira. Debe indicar sus datos y firmar que recibió los lentes.</p>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-7">
+            <label class="form-label small" for="id_receptor_nombre">{{ form_entrega.receptor_nombre.label }} *</label>
+            <input type="text" id="id_receptor_nombre" name="receptor_nombre" maxlength="150" class="form-control" value="{{ nombre_sugerido }}" required>
+        </div>
+        <div class="col-md-5">
+            <label class="form-label small" for="id_receptor_rut">{{ form_entrega.receptor_rut.label }} *</label>
+            <input type="text" id="id_receptor_rut" name="receptor_rut" maxlength="15" class="form-control" placeholder="12.345.678-5" data-rut-input="true" required>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label small" for="id_observacion">{{ form_entrega.observacion.label }}</label>
+        <input type="text" id="id_observacion" name="observacion" maxlength="250" class="form-control" placeholder="Ej: cédula verificada conforme">
+    </div>
+
+    <div class="mb-3">
+        <span class="form-label small d-block">Firma de quien retira *</span>
+        <canvas width="680" height="200"
+                style="width:100%;max-width:680px;height:auto;aspect-ratio:680/200;border:2px dashed #9db3cf;border-radius:12px;background:#fff;touch-action:none;cursor:crosshair;"></canvas>
+        <div class="d-flex justify-content-between align-items-center mt-1">
+            <span class="form-text">Firma dentro del recuadro con el dedo o el mouse.</span>
+            <button type="button" data-firma-borrar class="btn btn-sm btn-suave">Borrar firma</button>
+        </div>
+        <input type="hidden" name="firma_data" value="">
+        <div class="text-danger small mt-1 d-none" data-firma-aviso>Falta la firma de quien retira.</div>
+    </div>
+
+    <button type="submit" class="btn btn-success btn-lg w-100">Confirmar y registrar entrega ✓</button>
+</form>

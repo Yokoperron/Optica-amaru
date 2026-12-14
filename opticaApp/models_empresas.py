@@ -1,3 +1,4 @@
+import calendar
 import secrets
 import uuid
 from datetime import timedelta
@@ -5,6 +6,8 @@ from datetime import timedelta
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+
+from opticaApp.tratamientos import TratamientosMixin
 
 
 def generar_codigo_pedido_empresa():
@@ -23,18 +26,27 @@ def generar_codigo_reclamo():
 
 
 def sumar_meses(fecha_base, meses):
-    """Suma meses aproximando a 30 días por mes."""
-    return fecha_base + timedelta(days=30 * max(int(meses or 0), 0))
+    """Suma meses de calendario (12/12/2026 + 12 meses = 12/12/2027).
+
+    Si el mes de llegada es más corto, se usa su último día (31/08 + 6 meses = 28/02).
+    """
+    meses = max(int(meses or 0), 0)
+    total = fecha_base.month - 1 + meses
+    anio = fecha_base.year + total // 12
+    mes = total % 12 + 1
+    dia = min(fecha_base.day, calendar.monthrange(anio, mes)[1])
+    return fecha_base.replace(year=anio, month=mes, day=dia)
 
 
 class PedidoEmpresarial(models.Model):
     ESTADOS = [
         ('recibido', 'Pedido recibido'),
+        ('pendiente_pago', 'Pendiente de pago'),
         ('esperando_recetas', 'Esperando recetas de trabajadores'),
         ('en_revision', 'En revisión técnica'),
         ('aprobado', 'Aprobado / En producción'),
         ('en_preparacion', 'En preparación'),
-        ('listo_despacho', 'Listo para despacho o retiro'),
+        ('listo_despacho', 'Listo para retiro'),
         ('entregado', 'Entregado'),
         ('cancelado', 'Cancelado'),
     ]
@@ -48,10 +60,11 @@ class PedidoEmpresarial(models.Model):
     contacto_nombre = models.CharField(max_length=150)
     contacto_correo = models.EmailField()
     contacto_telefono = models.CharField(max_length=30)
-    direccion_despacho = models.CharField(max_length=250)
+    # Las empresas retiran en la óptica; el campo queda por los pedidos antiguos.
+    direccion_despacho = models.CharField(max_length=250, blank=True, default='')
     notas = models.TextField(blank=True)
 
-    estado = models.CharField(max_length=30, choices=ESTADOS, default='recibido')
+    estado = models.CharField(max_length=30, choices=ESTADOS, default='pendiente_pago')
     fecha_creacion = models.DateTimeField(auto_now_add=True)
     fecha_actualizacion = models.DateTimeField(auto_now=True)
 
@@ -77,20 +90,103 @@ class PedidoEmpresarial(models.Model):
     def recetas_completadas_count(self):
         return self.items.filter(estado_receta__in=['recibida', 'validada', 'no_requiere']).count()
 
+    @property
+    def pago_actual(self):
+        return self.pagos.order_by('-fecha_creacion', '-id').first()
+
+    @property
+    def pago_confirmado(self):
+        return self.pagos.filter(estado='Pago confirmado').exists()
+
     def actualizar_estado_recetas(self):
-        """Sincroniza el estado inicial del pedido según si faltan recetas."""
-        if self.estado in ('recibido', 'esperando_recetas'):
-            if self.recetas_pendientes_count > 0:
-                self.estado = 'esperando_recetas'
-            else:
-                self.estado = 'en_revision'
-            self.save(update_fields=['estado', 'fecha_actualizacion'])
+        """Sincroniza el estado inicial del pedido: primero el pago, después las recetas.
+
+        Devuelve True si el estado cambió.
+        """
+        if self.estado not in ('recibido', 'pendiente_pago', 'esperando_recetas'):
+            return False
+        if not self.pago_confirmado:
+            nuevo = 'pendiente_pago'
+        elif self.recetas_pendientes_count > 0:
+            nuevo = 'esperando_recetas'
+        else:
+            nuevo = 'en_revision'
+        if nuevo == self.estado:
+            return False
+        self.estado = nuevo
+        self.save(update_fields=['estado', 'fecha_actualizacion'])
+        return True
 
     def __str__(self):
         return f'{self.codigo} · {self.empresa_nombre}'
 
 
-class DetallePedidoEmpresa(models.Model):
+class PagoPedidoEmpresa(models.Model):
+    """Pago por transferencia de un pedido empresarial (mismo flujo que el de un cliente particular)."""
+
+    ESTADOS = [
+        ('Pendiente de pago', 'Pendiente de pago'),
+        ('Comprobante enviado', 'Comprobante enviado'),
+        ('Pago confirmado', 'Pago confirmado'),
+        ('Rechazado', 'Rechazado'),
+    ]
+
+    pedido = models.ForeignKey(
+        PedidoEmpresarial,
+        on_delete=models.CASCADE,
+        related_name='pagos',
+    )
+    monto = models.PositiveIntegerField(null=True, blank=True)
+    comprobante = models.FileField(upload_to='pagos/comprobantes_empresas/', blank=True)
+    fecha_transferencia = models.DateField(null=True, blank=True)
+    estado = models.CharField(max_length=30, choices=ESTADOS, default='Pendiente de pago')
+    observacion = models.TextField(blank=True)
+    fecha_creacion = models.DateTimeField(auto_now_add=True)
+    fecha_revision = models.DateTimeField(null=True, blank=True)
+    revisado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+
+    def __str__(self):
+        return f'Pago de {self.pedido.codigo} - {self.estado}'
+
+
+class ConstanciaEntrega(models.Model):
+    """Constancia de que alguien retiró los lentes: quién, su RUT y su firma en pantalla.
+
+    Sirve para los tres tipos de solicitud (particular, convenio y empresa); cada constancia
+    pertenece a una sola de ellas.
+    """
+
+    solicitud = models.ForeignKey(
+        'opticaApp.Solicitud', on_delete=models.CASCADE, null=True, blank=True, related_name='constancias',
+    )
+    solicitud_convenio = models.ForeignKey(
+        'opticaApp.SolicitudConvenio', on_delete=models.CASCADE, null=True, blank=True, related_name='constancias',
+    )
+    pedido_empresa = models.ForeignKey(
+        PedidoEmpresarial, on_delete=models.CASCADE, null=True, blank=True, related_name='constancias',
+    )
+    receptor_nombre = models.CharField(max_length=150)
+    receptor_rut = models.CharField(max_length=15)
+    observacion = models.CharField(max_length=250, blank=True)
+    firma = models.FileField(upload_to='entregas/firmas/')
+    fecha = models.DateTimeField(auto_now_add=True)
+    registrado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+    )
+
+    class Meta:
+        ordering = ['-fecha']
+
+    def __str__(self):
+        return f'Entrega a {self.receptor_nombre} ({self.receptor_rut})'
+
+
+class DetallePedidoEmpresa(TratamientosMixin, models.Model):
     MODOS_RECETA = [
         ('enlace_trabajador', 'El trabajador sube su receta mediante enlace privado'),
         ('adjunta_empresa', 'La empresa adjunta la receta ahora'),
@@ -133,6 +229,7 @@ class DetallePedidoEmpresa(models.Model):
         related_name='items_empresa',
     )
     filtro_azul = models.BooleanField(default=False)
+    tratamientos = models.CharField(max_length=120, blank=True, default='')
     precio_unitario = models.PositiveIntegerField(default=0)
 
     modo_receta = models.CharField(
@@ -274,6 +371,62 @@ class Garantia(models.Model):
             fecha_inicio=hoy,
             fecha_vencimiento=sumar_meses(hoy, meses),
         )
+
+    @classmethod
+    def _condiciones_del_producto(cls, producto):
+        """Meses y cobertura que corresponden a un lente (6 meses si no hay producto de catálogo)."""
+        meses = producto.garantia_meses if producto else 6
+        cobertura = (
+            producto.cobertura_garantia
+            if producto and producto.cobertura_garantia
+            else 'Cubre defectos de fabricación en marco y cristales bajo uso normal.'
+        )
+        return meses, cobertura
+
+    @classmethod
+    def crear_para_solicitud(cls, solicitud):
+        """Garantía de un cliente particular. Se crea una sola vez, al entregar el lente."""
+        existente = solicitud.garantias.first()
+        if existente:
+            return existente, False
+        meses, cobertura = cls._condiciones_del_producto(solicitud.producto)
+        if meses == 0:
+            return None, False
+        hoy = timezone.localdate()
+        garantia = cls.objects.create(
+            solicitud=solicitud,
+            producto=solicitud.producto,
+            titular_nombre=solicitud.cliente.nombre,
+            titular_rut=solicitud.cliente.rut,
+            meses_vigencia=meses,
+            cobertura=cobertura,
+            fecha_inicio=hoy,
+            fecha_vencimiento=sumar_meses(hoy, meses),
+        )
+        return garantia, True
+
+    @classmethod
+    def crear_para_solicitud_convenio(cls, solicitud_convenio):
+        """Garantía de un beneficiario de convenio. Se crea una sola vez, al retirar el lente."""
+        existente = solicitud_convenio.garantias.first()
+        if existente:
+            return existente, False
+        meses, cobertura = cls._condiciones_del_producto(solicitud_convenio.producto)
+        if meses == 0:
+            return None, False
+        hoy = timezone.localdate()
+        garantia = cls.objects.create(
+            solicitud_convenio=solicitud_convenio,
+            producto=solicitud_convenio.producto,
+            titular_nombre=solicitud_convenio.cliente.nombre,
+            titular_rut=solicitud_convenio.cliente.rut,
+            empresa_nombre=solicitud_convenio.convenio.institucion,
+            meses_vigencia=meses,
+            cobertura=cobertura,
+            fecha_inicio=hoy,
+            fecha_vencimiento=sumar_meses(hoy, meses),
+        )
+        return garantia, True
 
     def __str__(self):
         return f'{self.codigo} · {self.titular_nombre}'

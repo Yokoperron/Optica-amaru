@@ -22,6 +22,9 @@
         {% endif %}
         <p style="margin:0 0 8px;"><strong>Institución:</strong> {{ convenio.institucion|default:convenio.nombre }}</p>
         <p style="margin:0;"><strong>Fecha de solicitud:</strong> {{ solicitud.fecha_creacion|date:"d/m/Y H:i" }}</p>
+        {% if solicitud.usa_planilla %}
+          <p style="margin:8px 0 0;"><strong>Descuento por planilla:</strong> {{ solicitud.monto_total_fmt }} en {{ solicitud.num_cuotas }} cuota{{ solicitud.num_cuotas|pluralize }} de {{ solicitud.valor_cuota_fmt }}</p>
+        {% endif %}
       </div>
 
       <p style="text-align:center;margin:24px 0;">

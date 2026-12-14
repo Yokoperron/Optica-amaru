@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from opticaApp.models_convenios import (
+    clp,
     AutorizacionConvenio,
     BeneficiarioPadronConvenio,
     ContactoVerificadorConvenio,
@@ -17,6 +18,16 @@ from opticaApp.models_convenios import (
     VerificacionExternaConvenio,
     hash_token_verificacion,
 )
+
+
+def texto_declaracion_planilla(cliente, convenio, producto, monto, cuotas):
+    valor_cuota = -(-monto // cuotas)
+    return (
+        f'Yo, {cliente.nombre}, RUT {cliente.rut}, solicito y autorizo el pago de {producto.nombre} '
+        f'en Óptica Amaru, en el marco del convenio "{convenio.nombre}", mediante descuento por planilla '
+        f'por un total de {clp(monto)}, en {cuotas} cuota{"s" if cuotas != 1 else ""} de {clp(valor_cuota)}. '
+        f'Declaro que los datos entregados son verdaderos.'
+    )
 
 
 def _puede_enviar_correo():
@@ -52,7 +63,7 @@ def enviar_correo_multiformato(asunto, template_txt, template_html, contexto, de
         return False, str(exc)
 
 
-def notificar_evento_convenio(solicitud, evento, titulo, mensaje, request=None):
+def notificar_evento_convenio(solicitud, evento, titulo, mensaje, request=None, garantia=None, url_garantia=''):
     email_destino = getattr(solicitud.cliente, 'email', '') or ''
     url_portal = ''
     if request is not None:
@@ -69,6 +80,8 @@ def notificar_evento_convenio(solicitud, evento, titulo, mensaje, request=None):
                 'titulo': titulo,
                 'mensaje': mensaje,
                 'url_portal': url_portal,
+                'garantia': garantia,
+                'url_garantia': url_garantia,
             },
             destinatario=email_destino,
         )
@@ -216,7 +229,8 @@ def iniciar_flujo_solicitud_convenio(solicitud, request=None):
         comentario=f'Solicitud digital registrada para {convenio.nombre}.',
     )
 
-    if convenio.metodo_validacion == 'padron_y_enlace':
+    # Con pago por planilla la institución debe autorizar el descuento, así que no basta con el padrón interno.
+    if convenio.metodo_validacion == 'padron_y_enlace' and not solicitud.usa_planilla:
         registro = BeneficiarioPadronConvenio.objects.filter(
             convenio=convenio,
             rut=solicitud.cliente.rut,
@@ -279,7 +293,9 @@ def iniciar_flujo_solicitud_convenio(solicitud, request=None):
     return None
 
 
-def procesar_respuesta_verificacion_externa(verificacion, decision, comentario='', request=None):
+def procesar_respuesta_verificacion_externa(
+    verificacion, decision, comentario='', request=None, nombre_firmante='', cargo_firmante='',
+):
     if verificacion.esta_expirada:
         if verificacion.estado != 'expirada':
             verificacion.estado = 'expirada'
@@ -292,19 +308,35 @@ def procesar_respuesta_verificacion_externa(verificacion, decision, comentario='
     if decision not in ('confirmada', 'rechazada', 'no_verificable'):
         raise ValidationError('Respuesta no válida.')
 
+    solicitud = verificacion.solicitud
+    contacto = verificacion.contacto_verificador
+    nombre_firmante = (nombre_firmante or '').strip()
+    cargo_firmante = (cargo_firmante or '').strip()
+
+    # Si el pago es por planilla, confirmar equivale a autorizar el descuento: hay que dejar nombre y cargo.
+    autoriza_descuento = decision == 'confirmada' and solicitud.usa_planilla
+    if autoriza_descuento and (not nombre_firmante or not cargo_firmante):
+        raise ValidationError('Para autorizar el descuento por planilla debes indicar tu nombre y tu cargo.')
+
     ahora = timezone.now()
     verificacion.estado = decision
     verificacion.resultado = decision
     verificacion.comentario_verificador = (comentario or '').strip()
     verificacion.fecha_respuesta = ahora
+    if autoriza_descuento:
+        verificacion.nombre_firmante = nombre_firmante
+        verificacion.cargo_firmante = cargo_firmante
+        verificacion.autorizo_descuento = True
     verificacion.save()
-
-    solicitud = verificacion.solicitud
-    contacto = verificacion.contacto_verificador
 
     if decision == 'confirmada':
         solicitud.motivo_acreditacion = (
             f'Pertenencia confirmada por {contacto.nombre} ({contacto.correo}).'
+            + (
+                f' Descuento por planilla autorizado por {nombre_firmante}, {cargo_firmante}: '
+                f'{clp(solicitud.monto_total)} en {solicitud.num_cuotas} cuotas de {clp(solicitud.valor_cuota)}.'
+                if autoriza_descuento else ''
+            )
             + (f' Nota: {verificacion.comentario_verificador}' if verificacion.comentario_verificador else '')
         )
         solicitud.transicionar_a(
@@ -428,11 +460,19 @@ def registrar_entrega_convenio(solicitud, usuario, receptor_nombre='', observaci
     autorizacion.fecha_utilizacion = ahora
     autorizacion.save()
 
+    # La garantía nace al retirar el lente. Va en el mismo correo del retiro
+    # (así el cliente recibe un solo mensaje y no un código más).
+    from opticaApp.models import Garantia
+    from opticaApp.services_garantias import url_consulta_garantia
+    garantia, _ = Garantia.crear_para_solicitud_convenio(solicitud)
+
     notificar_evento_convenio(
         solicitud,
         'entrega_registrada',
         'Retiro registrado',
         f'Confirmamos la entrega de tu pedido {solicitud.codigo} en Óptica Amaru.',
         request=request,
+        garantia=garantia,
+        url_garantia=url_consulta_garantia(solicitud.codigo, request) if garantia else '',
     )
     return solicitud

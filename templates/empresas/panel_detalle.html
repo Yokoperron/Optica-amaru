@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load static %}
+{% load formato %}
 
 {% block titulo %}Pedido {{ pedido.codigo }} · Panel Empresas{% endblock %}
 
@@ -10,7 +12,7 @@
             <p class="etiqueta-azul mb-1">Detalle corporativo</p>
             <h1>{{ pedido.codigo }} · {{ pedido.empresa_nombre }}</h1>
             <p class="text-secondary mb-0">RUT: {{ pedido.empresa_rut }} · Contacto: {{ pedido.contacto_nombre }} ({{ pedido.contacto_correo }} / {{ pedido.contacto_telefono }})</p>
-            <p class="text-secondary small">Despacho: {{ pedido.direccion_despacho }}</p>
+            <p class="text-secondary small">Retiro en la óptica.</p>
         </div>
         <form method="post" class="d-flex gap-2 align-items-center">
             {% csrf_token %}
@@ -27,12 +29,57 @@
 
 {% if messages %}
     {% for msg in messages %}
-        <div class="alert alert-{{ msg.tags|default:'info' }}">{{ msg }}</div>
+        <div class="alert {% if msg.tags == 'error' %}alert-danger{% elif msg.tags == 'success' %}alert-success{% elif msg.tags == 'warning' %}alert-warning{% else %}alert-info{% endif %}">{{ msg }}</div>
     {% endfor %}
 {% endif %}
 
+<div class="tarjeta mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h2 class="h5 mb-0">Estado del pago</h2>
+        <span class="estado {% if pago.estado == 'Pago confirmado' %}listo{% elif pago.estado == 'Comprobante enviado' %}taller{% elif pago.estado == 'Rechazado' %}rechazado{% endif %}">
+            {% if pago %}{{ pago.estado }}{% else %}Sin registro{% endif %}
+        </span>
+    </div>
+    {% if pago %}
+        <table class="table mb-3">
+            <tr><th>Monto</th><td>{% if pago.monto %}${{ pago.monto|miles }}{% else %}No especificado{% endif %}</td></tr>
+            {% if pago.fecha_transferencia %}<tr><th>Fecha transferencia</th><td>{{ pago.fecha_transferencia|date:"d/m/Y" }}</td></tr>{% endif %}
+            <tr>
+                <th>Comprobante</th>
+                <td>{% if pago.comprobante %}<a href="{{ pago.comprobante.url }}" target="_blank" rel="noopener noreferrer">Ver comprobante →</a>{% else %}No adjunto{% endif %}</td>
+            </tr>
+            {% if pago.observacion %}<tr><th>Observación</th><td>{{ pago.observacion }}</td></tr>{% endif %}
+            {% if pago.revisado_por %}<tr><th>Revisado por</th><td>{{ pago.revisado_por.username }} ({{ pago.fecha_revision|date:"d/m/Y H:i" }})</td></tr>{% endif %}
+        </table>
+
+        {% if pago.estado == 'Comprobante enviado' and pago.comprobante %}
+        <div class="row g-2">
+            <div class="col-sm-6">
+                <form method="post" action="{% url 'panel_empresa_revisar_pago' pedido.codigo %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="confirmar">
+                    <button type="submit" class="btn btn-success w-100" onclick="return confirm('¿Confirmas que verificaste esta transferencia?')">Confirmar pago</button>
+                </form>
+            </div>
+            <div class="col-sm-6">
+                <form method="post" action="{% url 'panel_empresa_revisar_pago' pedido.codigo %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="rechazar">
+                    <textarea name="observacion" class="form-control mb-2" rows="2" placeholder="Motivo del rechazo" required></textarea>
+                    <button type="submit" class="btn btn-danger w-100">Rechazar comprobante</button>
+                </form>
+            </div>
+        </div>
+        {% elif pago.estado != 'Pago confirmado' %}
+            <p class="small text-secondary mb-0">El pedido no puede avanzar de estado hasta que el pago esté confirmado.</p>
+        {% endif %}
+    {% else %}
+        <p class="text-secondary mb-0">No hay registro de pago asociado.</p>
+    {% endif %}
+</div>
+
 <div class="alert alert-light border small mb-4">
-    Al marcar el pedido como <strong>Entregado</strong>, se activan automáticamente las garantías individuales de cada trabajador según los meses configurados en el producto.
+    El pedido pasa a <strong>Entregado</strong> al registrar la entrega con la firma de quien retira (recuadro al final de esta página). En ese momento se activan las garantías individuales de cada trabajador según los meses configurados en el producto.
 </div>
 
 <div class="tarjeta">
@@ -60,7 +107,7 @@
                     </td>
                     <td>
                         {{ item.producto.nombre|default:"Por definir" }}
-                        <div class="small text-secondary">${{ item.precio_unitario }}{% if item.filtro_azul %} · Filtro azul{% endif %}</div>
+                        <div class="small text-secondary">${{ item.precio_unitario|miles }}{% if item.lente_extras %} · {{ item.lente_extras|join:', ' }}{% endif %}</div>
                     </td>
                     <td>
                         <div class="small mb-1">{{ item.get_modo_receta_display }}</div>
@@ -98,4 +145,20 @@
         </table>
     </div>
 </div>
+
+<div class="tarjeta mt-4">
+    <h2 class="h5 mb-3">Entrega de los lentes</h2>
+    {% if constancia %}
+        {% include 'includes/entrega_constancia.html' %}
+    {% elif pedido.estado == 'listo_despacho' %}
+        {% url 'panel_empresa_registrar_entrega' pedido.codigo as url_entrega %}
+        {% include 'includes/entrega_firma.html' with accion_url=url_entrega nombre_sugerido=pedido.contacto_nombre %}
+    {% else %}
+        <p class="text-secondary mb-0">La entrega se registra cuando el pedido esté en "Listo para retiro". La empresa retira en la óptica; quien retire debe presentar su cédula y el código {{ pedido.codigo }}.</p>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/firma-entrega.js' %}" defer></script>
 {% endblock %}

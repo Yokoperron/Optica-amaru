@@ -5,9 +5,9 @@
 {% block contenido %}
 <div class="mb-4">
     <p class="etiqueta-azul">Respaldo Óptica Amaru</p>
-    <h1>Consulta y solicitud de garantías</h1>
+    <h1>Garantía de tus lentes</h1>
     <p class="text-secondary">
-        Revisa la vigencia de la garantía de tus lentes o los de tu empresa e ingresa un reclamo técnico si presentas fallas de fabricación.
+        Escribe el código de tu solicitud y tu RUT para ver hasta cuándo está vigente tu garantía y reclamarla si tus lentes tienen una falla de fabricación.
     </p>
 </div>
 
@@ -18,43 +18,55 @@
 {% endif %}
 
 <div class="tarjeta mb-4">
-    <form method="get" class="row g-2 align-items-end">
-        <div class="col-md-9">
-            <label class="form-label">Buscar por código de garantía, RUT o código de pedido</label>
-            <input type="text" name="q" value="{{ consulta }}" class="form-control" placeholder="Ej: GAR-ABC123, 12.345.678-9 o EMP-ABC123" required>
+    <form method="get" class="row g-3 align-items-start">
+        <div class="col-md-5">
+            <label class="form-label">Código de tu solicitud</label>
+            <input type="text" name="codigo" value="{{ codigo }}" class="form-control" placeholder="Ej: AMR-4F7K2Q o CNV-ABC123" required>
+            <div class="form-text">Es el que te llegó por correo al pedir tus lentes.</div>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Tu RUT</label>
+            <input type="text" name="rut" value="{{ rut }}" class="form-control" placeholder="12.345.678-5" required>
+            <div class="form-text">Para empresas: el RUT de la empresa y el código EMP-…</div>
         </div>
         <div class="col-md-3">
-            <button type="submit" class="btn btn-primary w-100">Consultar garantía</button>
+            <label class="form-label d-none d-md-block">&nbsp;</label>
+            <button type="submit" class="btn btn-primary w-100">Ver mi garantía</button>
         </div>
     </form>
 </div>
 
 {% if busco %}
-    {% if garantias %}
+    {% if faltan_datos %}
+        <div class="alert alert-info">Para ver tu garantía escribe el código de tu solicitud y tu RUT.</div>
+    {% elif garantias %}
         <div class="d-flex flex-column gap-3">
             {% for g in garantias %}
             <div class="tarjeta">
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
                     <div>
                         <span class="badge {% if g.esta_vigente %}bg-success{% else %}bg-secondary{% endif %} mb-2">
-                            {{ g.get_estado_display }} {% if g.esta_vigente %}· Vigente{% endif %}
+                            {% if g.esta_vigente %}Garantía vigente{% else %}{{ g.get_estado_display }}{% endif %}
                         </span>
-                        <h2 class="h4 mb-1">{{ g.codigo }} · {{ g.producto.nombre|default:"Lente Óptica Amaru" }}</h2>
+                        <h2 class="h4 mb-1">{{ g.producto.nombre|default:"Lente Óptica Amaru" }}</h2>
+                        <p class="fs-5 mb-2">
+                            {% if g.esta_vigente %}Tu garantía vale hasta el <strong>{{ g.fecha_vencimiento|date:"d/m/Y" }}</strong>.{% else %}Esta garantía venció el <strong>{{ g.fecha_vencimiento|date:"d/m/Y" }}</strong>.{% endif %}
+                        </p>
                         <p class="text-secondary mb-1">
-                            <strong>Titular:</strong> {{ g.titular_nombre }} ({{ g.titular_rut }})
+                            <strong>Titular:</strong> {{ g.titular_nombre }} 
                             {% if g.empresa_nombre %} · <strong>Empresa:</strong> {{ g.empresa_nombre }}{% endif %}
                         </p>
                         <p class="small text-secondary mb-2">
                             <strong>Origen:</strong> {{ g.origen_referencia }} ·
-                            <strong>Inicio:</strong> {{ g.fecha_inicio|date:"d/m/Y" }} ·
-                            <strong>Vence:</strong> {{ g.fecha_vencimiento|date:"d/m/Y" }} ({{ g.meses_vigencia }} meses)
+                            <strong>Inicio:</strong> {{ g.fecha_inicio|date:"d/m/Y" }} ({{ g.meses_vigencia }} meses)
                         </p>
-                        <p class="mb-0 small"><strong>Cobertura:</strong> {{ g.cobertura }}</p>
+                        <p class="mb-0 small"><strong>Qué cubre:</strong> {{ g.cobertura }}</p>
+                        <p class="mb-0 mt-2 small text-muted">Ref. interna {{ g.codigo }}</p>
                     </div>
                     {% if g.esta_vigente %}
                     <div>
-                        <a href="{% url 'solicitar_reclamo_garantia' g.codigo %}" class="btn btn-outline-primary">
-                            Solicitar garantía →
+                        <a href="{% url 'solicitar_reclamo_garantia' g.codigo %}" class="btn btn-primary btn-lg">
+                            Reclamar garantía →
                         </a>
                     </div>
                     {% endif %}
@@ -81,9 +93,14 @@
             </div>
             {% endfor %}
         </div>
+    {% elif compra_sin_garantia %}
+        <div class="alert alert-info">
+            Encontramos tu solicitud <strong>{{ compra_sin_garantia }}</strong>, pero tu garantía todavía no está activa.
+            Se activa el día que retiras tus lentes, y ese día te avisamos por correo.
+        </div>
     {% else %}
         <div class="alert alert-warning">
-            No encontramos garantías asociadas a "<strong>{{ consulta }}</strong>". Verifica el código o RUT ingresado.
+            No encontramos una garantía con ese código y RUT. Verifica que ambos datos sean correctos.
         </div>
     {% endif %}
 {% endif %}

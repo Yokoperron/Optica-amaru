@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block titulo %}{{ solicitud.folio }} · Óptica Amaru{% endblock %}
 
 {% block contenido %}
@@ -39,7 +40,7 @@
             <table class="table mb-0">
                 <tr><th>RUT</th><td>{{ solicitud.cliente.rut }}</td></tr>
                 <tr><th>Contacto</th><td>{{ solicitud.cliente.contacto }} · {{ solicitud.cliente.telefono }} {{ solicitud.cliente.email }}</td></tr>
-                <tr><th>Solicitud</th><td>{{ solicitud.tipo.nombre }}{% if solicitud.filtro_azul %} · con filtro azul{% endif %}</td></tr>
+                <tr><th>Solicitud</th><td>{{ solicitud.tipo.nombre }}{% if solicitud.lente_extras %} · {{ solicitud.lente_extras|join:', ' }}{% endif %}</td></tr>
 
                 <!-- Producto seleccionado del catálogo -->
                 <tr>
@@ -75,14 +76,18 @@
                     </td>
                 </tr>
 
-                <!-- Dirección de entrega -->
+                <!-- Dirección: solo en solicitudes antiguas; las nuevas se retiran en la óptica -->
                 <tr>
-                    <th>Dirección</th>
+                    <th>Entrega</th>
                     <td>
-                        {{ solicitud.direccion }}<br>
-                        {{ solicitud.comuna }}, {{ solicitud.ciudad }}
-                        {% if solicitud.referencia %}
-                            <br><small class="text-muted">{{ solicitud.referencia }}</small>
+                        {% if solicitud.direccion %}
+                            {{ solicitud.direccion }}<br>
+                            {{ solicitud.comuna }}, {{ solicitud.ciudad }}
+                            {% if solicitud.referencia %}
+                                <br><small class="text-muted">{{ solicitud.referencia }}</small>
+                            {% endif %}
+                        {% else %}
+                            Retiro en la óptica (verificar cédula y código {{ solicitud.folio }})
                         {% endif %}
                     </td>
                 </tr>
@@ -156,6 +161,24 @@
                 <p class="text-secondary mb-0">No hay registro de pago asociado aún.</p>
             {% endif %}
         </div>
+
+        <div class="tarjeta mt-4">
+            <h2 class="h4 mb-3">Entrega de los lentes</h2>
+            {% if constancia %}
+                {% include 'includes/entrega_constancia.html' %}
+            {% elif solicitud.estado.orden == 5 and perms.opticaApp.change_solicitud %}
+                {% url 'registrar_entrega_solicitud' solicitud.idSolicitud as url_entrega %}
+                {% include 'includes/entrega_firma.html' with accion_url=url_entrega nombre_sugerido=solicitud.cliente.nombre %}
+            {% elif solicitud.estado.orden == 6 %}
+                <p class="text-secondary mb-0">Esta solicitud se entregó antes de que existiera la firma de recepción; no tiene constancia registrada.</p>
+            {% else %}
+                <p class="text-secondary mb-0">La entrega se registra cuando la solicitud esté en "Lista para retiro". El cliente retira en la óptica con su cédula y el código {{ solicitud.folio }}.</p>
+            {% endif %}
+        </div>
     </div>
 </div>
 {% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/firma-entrega.js' %}" defer></script>
+{% endblock %}
