@@ -1,112 +1,334 @@
+<p align="center">
+  <img src="static/img/logo.png" alt="Óptica Amaru" width="180">
+</p>
 
+<h1 align="center">Óptica Amaru</h1>
 
+<p align="center">
+  <strong>Plataforma web integral de gestión óptica, convenios digitales, pedidos empresariales B2B, agenda de citas y garantías.</strong>
+</p>
 
-pip install Pilow --> para imagenes
-pip no me acuerdo 
+<p align="center">
+  <a href="https://optica-amaru.onrender.com/">🌐 Ver aplicación en producción</a>
+  &nbsp;·&nbsp;
+  <a href="#funcionalidades-principales">✨ Funcionalidades</a>
+  &nbsp;·&nbsp;
+  <a href="#instalación-y-puesta-en-marcha">🚀 Instalación</a>
+  &nbsp;·&nbsp;
+  <a href="#pruebas-automatizadas">🧪 Pruebas</a>
+</p>
 
-Guía de Git con ramas
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.12">
+  <img src="https://img.shields.io/badge/Django-4.2.30-092E20?style=flat-square&logo=django&logoColor=white" alt="Django 4.2.30">
+  <img src="https://img.shields.io/badge/MySQL-XAMPP%20%2F%20Aiven-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL">
+  <img src="https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=flat-square&logo=bootstrap&logoColor=white" alt="Bootstrap 5.3">
+  <img src="https://img.shields.io/badge/Deploy-Render-46E3B7?style=flat-square&logo=render&logoColor=black" alt="Render">
+</p>
 
-palabra             |   significado 
-Repositorio (repo) --> La carpeta del proyecto guardada en GitHub.
-Clone --> Descargar el repo al computador la primera vez. Nunca se descarga como ZIP.
-Rama (branch) --> Una copia paralela del proyecto para trabajar sin afectar a los demás.
-main --> La rama oficial. Siempre debe funcionar y nadie trabaja directo en ella.
-Commit --> Guardar una "foto" de los cambios en el computador, con un mensaje.
-Push --> Subir los commits de tu rama a GitHub. No cambia main.
-Pull --> Bajar desde GitHub los cambios que subieron los demás.
-Pull Request (PR) --> Solicitud en GitHub para juntar tu rama con main.
-Merge --> Juntar dos ramas en una.
-Conflicto --> Ocurre cuando dos personas cambiaron las mismas líneas y Git no sabe cuál dejar.
+---
 
-1. Antes de empezar, trae lo nuevo
+## Acerca del proyecto
 
-powershell
-git status
-git pull
+**Óptica Amaru** es una aplicación web desarrollada en **Django** para digitalizar la atención al cliente y la operación interna de la óptica (Calama, Chile). Permite a clientes particulares, beneficiarios de convenios y empresas gestionar solicitudes de lentes, recetas médicas, reservas de exámenes visuales, pagos, retiros con firma digital y garantías desde un solo lugar, sin papeleo ni filas.
 
-git status debe salir limpio (o solo con los __pycache__, que se descartan con git restore OpticaAmaru/__pycache__ opticaApp/__pycache__ opticaApp/migrations/__pycache__). Si hay cambios tuyos sin guardar, haz el paso 3 primero.
+> Proyecto desarrollado en el marco del **Proyecto Integrado INACAP — Sección D-FB50**.
 
-2. Trabaja en una rama propia (solo la primera vez que la creas)
+---
 
-powershell
-git checkout -b interfaces-fran
+## Funcionalidades principales
 
-Así main no se toca hasta que el equipo revise tu trabajo.
+### 1. Portal de clientes particulares
+- **Catálogo y portada dinámica**: Vitrina de lentes por categoría (`TipoLente`) con precios, stock, detalles de garantía y carrusel promocional administrable (`BannerInicio`).
+- **Solicitud de lentes en línea (`/solicitar/`)**: Selección de modelo del catálogo o descripción de marco personalizado, carga de receta óptica, filtro de luz azul y tratamientos opcionales (*fotocromático, antirreflejo, polarizado y resistente a rayaduras*).
+- **Pago por transferencia (`/pago/<folio>/`)**: Visualización de datos bancarios configurables, envío de comprobante y validación por parte del personal.
+- **Agenda de exámenes visuales (`/pedir-hora/`)**: Consulta de horarios disponibles según la configuración semanal (`HorarioAtencion`) y cancelación segura mediante token (`/cancelar-hora`).
+- **Seguimiento unificado (`/estado/`)**: Consulta por RUT y código para los tres flujos del sistema:
+  - `AMR-XXXXXX` → Solicitud particular
+  - `CNV-XXXXXX` → Solicitud de convenio
+  - `EMP-XXXXXX` → Pedido empresarial
 
-3. Guarda tus cambios en un commit
+### 2. Convenios digitales (`/convenios/`)
+- **Gestión de convenios institucionales**: Configuración de vigencia, beneficios, productos permitidos, requisitos y cuotas máximas para descuento por planilla.
+- **Validación de pertenencia configurable**:
+  - Verificación externa mediante enlace seguro enviado por correo al contacto de la institución (token con hash SHA-256 y expiración configurable).
+  - Validación contra padrón interno de beneficiarios (`BeneficiarioPadronConvenio`).
+  - Revisión administrativa interna.
+- **Descuento por planilla y firma digital**: Declaración de autorización en cuotas firmada por el socio y portal de seguimiento (`/convenios/mis-solicitudes/`).
+- **Retiro con código QR**: Emisión de autorización digital (`AUT-...`) con código QR en **SVG puro** (generado sin dependencias externas) verificable en tienda (`/panel/convenios/retiros/`).
 
-powershell
-git status
-git add opticaApp/apps.py templates/base.html OpticaAmaru/urls.py
-git commit -m "Descripción corta de lo que hiciste"
-Nombra los archivos uno por uno. No uses git add . ni git commit -a, porque arrastran los __pycache__.
-Antes de agregar, revisa que no aparezcan ca.pem, .env ni archivos con contraseñas. Esos no se suben nunca, porque el repositorio es público.
+### 3. Pedidos empresariales B2B (`/empresas/`)
+- **Pedidos grupales (`/empresas/nuevo/`)**: Registro de múltiples trabajadores en una misma orden (`EMP-...`) con validación de pago por transferencia.
+- **Gestión flexible de recetas por trabajador**:
+  - Envío de enlace privado único (`/empresas/receta/<uuid>/`) para que cada trabajador suba su propia receta.
+  - Receta adjunta directamente por la empresa.
+  - Evaluación presencial en Óptica Amaru o lente neutro/seguridad sin receta.
+- **Panel de seguimiento empresarial**: Control de recetas pendientes, estados técnicos y entrega del pedido.
 
-4. Vuelve a traer lo de tus compañeros, por si subieron algo mientras trabajabas
+### 4. Garantías y constancia de entrega (`/garantias/`)
+- **Constancia de retiro con firma en pantalla**: Al entregar lentes (particulares, convenios o empresas) se registra receptor, RUT y firma manuscrita digital (`ConstanciaEntrega`).
+- **Activación automática de garantías (`GAR-...`)**: Se genera automáticamente al registrar la entrega, calculando los meses de vigencia según el producto.
+- **Portal de garantías y reclamos (`REC-...`)**: Consulta pública por código o RUT, ingreso de reclamos técnicos con evidencia y gestión de resoluciones en `/panel/garantias/`.
 
-powershell
-git pull origin main
+### 5. Panel administrativo, calendario y seguridad (`/panel/`)
+- **Calendario administrativo con FullCalendar (`/panel/calendario/`)**:
+  - Vistas mensual, semanal, diaria y de lista alimentadas desde `/panel/api/citas/`.
+  - Creación de citas desde espacios libres, actualización de estado y reprogramación mediante *arrastrar y soltar* con validación de disponibilidad en servidor.
+  - Contadores de citas (*pendientes, confirmadas, realizadas y canceladas*) y liberación automática del horario al cancelar.
+- **Control de acceso por roles**: Permisos diferenciados para **Administradora**, **Asistente de ventas** y administración de usuarios/roles para superusuarios (`/panel/usuarios/`).
+- **Privacidad y datos de salud**: Consentimiento explícito de uso de datos conforme a la **Ley N° 19.628** y enmascaramiento de RUT en las vistas del personal (`16.***.915-4`).
 
-Si abre vim, escribe :wq y Enter.
+---
 
-5. Prueba que todo funcione
+## Stack tecnológico
 
-powershell
-python manage.py migrate
+| Capa | Tecnologías |
+| :--- | :--- |
+| **Backend** | Python `3.12`, Django `4.2.30`, Gunicorn |
+| **Base de datos** | MySQL (`mysqlclient`) — Local (XAMPP) y **Aiven Cloud MySQL** (SSL) |
+| **Frontend** | Django Templates, Bootstrap `5.3.2`, CSS personalizado, JavaScript vanilla, FullCalendar (CDN) |
+| **Archivos y media** | **Cloudinary** (`django-cloudinary-storage`, `Pillow`), **WhiteNoise** |
+| **Correos transaccionales** | **Brevo API** (HTTPS) con respaldo SMTP / Consola |
+| **Despliegue** | **Render** (`optica-amaru.onrender.com`) |
+
+---
+
+## Estructura del proyecto
+
+```text
+Optica-amaru-main/
+├── OpticaAmaru/                 # Configuración principal de Django (settings, urls, wsgi, asgi)
+├── opticaApp/                   # Aplicación principal
+│   ├── models.py                # Modelos base (Cliente, Solicitud, Pago, Producto, Cita, Horario, Banner)
+│   ├── models_convenios.py      # Convenios, padrón, verificaciones externas, autorizaciones QR e historial
+│   ├── models_empresas.py       # Pedidos B2B, pagos empresa, constancias de entrega, garantías y reclamos
+│   ├── views*.py                # Vistas públicas, panel de gestión, convenios, empresas y usuarios
+│   ├── forms*.py                # Formularios y validaciones (RUT, recetas, firmas, pagos)
+│   ├── services_*.py            # Lógica de negocio (correos Brevo, convenios, entregas, garantías, empresas)
+│   ├── qr_utils.py              # Generador de códigos QR en SVG sin dependencias externas
+│   ├── tratamientos.py          # Catálogo y mixin de tratamientos ópticos
+│   ├── horarios.py              # Cálculo de bloques horarios y disponibilidad
+│   ├── management/commands/     # Comandos CLI: cargar_datos_iniciales, crear_roles, crear_personal
+│   ├── migrations/              # Migraciones de Django
+│   └── tests*.py                # Suite de pruebas automatizadas (21 módulos)
+├── templates/                   # Plantillas HTML (clientes, panel, convenios, empresas, garantías, emails)
+├── static/                      # CSS (amaru.css), JS (RUT, firma, copiar código), imágenes y Ley 19.628
+├── base.sql / baseAiven.sql     # Scripts SQL de apoyo con datos de ejemplo
+├── requirements.txt             # Dependencias de Python
+├── requirements.bat             # Instalador rápido de dependencias en Windows
+└── manage.py
+```
+
+---
+
+## Instalación y puesta en marcha
+
+### Requisitos previos
+- **Python 3.12** (ver [`.python-version`](.python-version))
+- **MySQL 8 / MariaDB** (por ejemplo, XAMPP en entorno local)
+- En Windows: herramientas de compilación C++ si `mysqlclient` requiere compilarse
+
+### 1. Clonar el repositorio y crear entorno virtual
+
+```bash
+git clone <URL-DEL-REPOSITORIO>
+cd Optica-amaru-main
+
+python -m venv venv
+# Windows (PowerShell)
+.\venv\Scripts\Activate.ps1
+# Linux / macOS
+source venv/bin/activate
+```
+
+### 2. Instalar dependencias
+
+```bash
+pip install -r requirements.txt
+```
+
+> En Windows también puedes ejecutar `requirements.bat`.
+
+### 3. Configurar variables de entorno
+
+Crea un archivo `.env` en la raíz del proyecto (nunca lo subas al repositorio):
+
+```env
+SECRET_KEY=tu-clave-secreta-django
+
+# Almacenamiento multimedia (Cloudinary)
+CLOUDINARY_CLOUD_NAME=tu-cloud-name
+CLOUDINARY_API_KEY=tu-api-key
+CLOUDINARY_API_SECRET=tu-api-secret
+
+# Correo transaccional (prioriza Brevo API por HTTPS)
+BREVO_API_KEY=tu-api-key-de-brevo
+DEFAULT_FROM_EMAIL=no-reply@opticaamaru.cl
+
+# Opcional: respaldo SMTP (si no se usa Brevo ni consola)
+EMAIL_HOST=
+EMAIL_PORT=587
+EMAIL_USE_TLS=True
+EMAIL_HOST_USER=
+EMAIL_HOST_PASSWORD=
+
+# Solo para conexión a Aiven / despliegue en Render
+# RENDER=1
+# AIVEN_DB_PASSWORD=tu-password-aiven
+```
+
+<details>
+<summary><strong>Referencia de variables de entorno</strong></summary>
+
+| Variable | Obligatoria | Descripción |
+| :--- | :---: | :--- |
+| `SECRET_KEY` | Sí | Clave criptográfica de Django. |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Sí* | Credenciales de Cloudinary para subir recetas, lentes, firmas y banners (`MediaCloudinaryStorage`). |
+| `BREVO_API_KEY` | No | Clave API transaccional de Brevo (usada vía HTTPS, compatible con Render Free). |
+| `DEFAULT_FROM_EMAIL` | No | Remitente por defecto (`no-reply@opticaamaru.cl`). |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | No | Respaldo SMTP; si no se definen, Django imprime los correos en consola. |
+| `RENDER` | Solo prod | Cuando está definida, activa `DEBUG=False` y usa la base de datos `aiven`. |
+| `AIVEN_DB_PASSWORD` | Solo prod | Contraseña de la base de datos MySQL en Aiven (requiere `ca.pem` en la raíz). |
+
+</details>
+
+### 4. Preparar la base de datos y cargar datos iniciales
+
+1. Crea la base de datos local en MySQL/XAMPP con el nombre `optica_amaru_bd` (configurada en `OpticaAmaru/settings.py`).
+2. Aplica las migraciones:
+   ```bash
+   python manage.py migrate
+   ```
+3. Carga los datos base indispensables (estados de solicitud, tipos de lente y roles del personal):
+   ```bash
+   python manage.py cargar_datos_iniciales
+   ```
+   *(Este comando es idempotente: puede ejecutarse varias veces sin duplicar registros.)*
+4. Crea la cuenta de administración y cuentas del personal:
+   ```bash
+   python manage.py createsuperuser
+   python manage.py crear_personal nombre_usuario "Asistente de ventas"
+   ```
+5. *(Opcional)* Si necesitas datos ficticios de demostración, revisa `base.sql`. Luego carga los datos bancarios, horarios de atención y productos del catálogo desde el panel o `/admin/`.
+
+### 5. Ejecutar el servidor local
+
+```bash
 python manage.py runserver
+```
 
-6. Sube tu rama
+Accede a `http://127.0.0.1:8000/` (portal público) y `http://127.0.0.1:8000/panel/` (gestión interna).
 
-powershell
-git push -u origin interfaces-fran
+> **Nota:** FullCalendar y Bootstrap se cargan mediante CDN, por lo que se requiere conexión a Internet en el navegador para visualizar el calendario y los estilos.
 
-Las veces siguientes basta con git push.
+---
 
-7. Pide que lo unan a main
-En GitHub aparecerá un botón verde Compare & pull request. Lo presionas, escribes una descripción corta y avisas al equipo para que lo revise.
+## Comandos útiles de administración
 
-Problemas frecuentes
+| Comando | Descripción |
+| :--- | :--- |
+| `python manage.py cargar_datos_iniciales` | Crea los 6 estados de seguimiento, 7 tipos de lente y ejecuta `crear_roles`. |
+| `python manage.py crear_roles` | Crea o actualiza los grupos `Administradora` y `Asistente de ventas` con sus permisos. |
+| `python manage.py crear_personal <usuario> "<rol>"` | Crea un usuario `is_staff=True` solicitando contraseña de forma segura y le asigna su rol. |
+| `python manage.py collectstatic` | Recopila archivos estáticos para despliegue con WhiteNoise. |
 
-Permission denied o error 403: tu cuenta no tiene permiso. Yoko debe agregarte en Settings → Collaborators.
-rejected ... fetch first o non-fast-forward: alguien subió antes que tú. Haz git pull y luego git push de nuevo.
-CONFLICT al hacer pull: abre el archivo en VS Code, elige qué versión dejar (muchas veces Accept Both Changes), guarda y ejecuta git add <archivo> y git commit.
-Te equivocaste antes de subir: si fue en el último commit, git reset --soft HEAD~1 lo deshace sin perder tus cambios.
+---
 
-Reglas del equipo para evitar choques
+## Mapa de rutas principales
 
-Un pull al empezar y otro antes de subir.
-Avisar antes de tocar models.py, urls.py, settings.py y base.html, que son los archivos que más se pisan.
-Las migraciones las crea una sola persona.
+| Ruta | Acceso | Descripción |
+| :--- | :---: | :--- |
+| `/` | Público | Portada, marquesina, banners promocionales y lentes destacados |
+| `/catalogo/` | Público | Catálogo completo y filtrado por tipo de lente |
+| `/solicitar/` | Público | Formulario de solicitud de lentes con receta y tratamientos |
+| `/pedir-hora/` · `/cancelar-hora` | Público | Reserva y cancelación de horas de atención |
+| `/estado/` | Público | Consulta unificada de estado (`AMR`, `CNV`, `EMP`) |
+| `/convenios/` | Público | Catálogo de convenios, solicitud y portal de beneficiario |
+| `/empresas/` | Público | Pedidos grupales B2B, seguimiento y carga de receta por trabajador |
+| `/garantias/` | Público | Consulta de garantías vigentes e ingreso de reclamos técnicos |
+| `/panel/` | Personal | Panel principal de solicitudes y revisión de pagos |
+| `/panel/calendario/` | Personal | Calendario interactivo de citas (FullCalendar) |
+| `/panel/convenios/` | Personal | Dashboard de convenios, padrón, contactos verificadores y retiros QR |
+| `/panel/empresas/` | Personal | Gestión de pedidos empresariales, pagos y entregas |
+| `/panel/garantias/` | Personal | Evaluación y resolución de reclamos de garantía |
+| `/panel/usuarios/` | Superusuario | Creación, asignación de roles y activación/desactivación de personal |
 
-Si algún paso te muestra un mensaje que no entiendes, pégamelo completo y lo vemos antes de seguir.
+---
 
-https://optica-amaru.onrender.com/
+## Pruebas automatizadas
 
+El proyecto incluye una suite de **21 módulos de pruebas** en `opticaApp/` que cubren solicitudes particulares, consulta unificada, citas y seguridad de horarios, convenios (catálogo, cuotas, verificación y QR), pedidos empresariales, pagos, garantías, firma de entrega, roles y menú.
 
-## Calendario de citas (implementación)
+Para ejecutar todas las pruebas:
 
-Se incorporó un calendario administrativo con FullCalendar conectado a los registros `Cita` de Django/MySQL.
+```bash
+python manage.py test opticaApp
+```
 
-### Puesta en marcha
+---
 
-1. Instala las dependencias del proyecto con `pip install -r requirements.txt`.
-2. Configura la base de datos local o Aiven en `OpticaAmaru/settings.py` y verifica la conexión.
-3. Ejecuta `python manage.py migrate` para aplicar la migración `0007_quitar_unicidad_cita_cancelada`. Esta migración permite conservar las citas canceladas y liberar su horario; la validación de disponibilidad se realiza dentro de una transacción bloqueando los horarios de atención del día.
-4. Ejecuta `python manage.py runserver` y entra con un usuario del personal en `/panel/calendario/`.
+## Despliegue en producción
 
-### Funciones incluidas
+La aplicación está configurada para desplegarse en **Render** conectada a **Aiven Cloud MySQL**:
 
-- Vistas mensual, semanal, diaria y de lista.
-- Eventos leídos desde `/panel/api/citas/`.
-- Detalle de cliente y actualización de estado desde el calendario.
-- Reprogramación mediante arrastrar y soltar, validando disponibilidad en el servidor.
-- Contadores de citas pendientes, confirmadas, realizadas y canceladas.
-- Las citas canceladas dejan de ocupar el horario.
-- La consulta de horas en `pedir-hora/` ya no valida los datos personales hasta que se confirma la reserva.
+- Al definir la variable `RENDER`, Django desactiva `DEBUG` y cambia automáticamente la base de datos principal a `aiven` (con certificado SSL `ca.pem`).
+- Los archivos estáticos se sirven mediante **WhiteNoise** (`CompressedManifestStaticFilesStorage`).
+- Los archivos multimedia se almacenan en **Cloudinary**.
+- Los correos transaccionales utilizan **Brevo API** sobre HTTPS (puerto `443`), evitando bloqueos de puertos SMTP.
+- Servidor WSGI recomendado:
+  ```bash
+  gunicorn OpticaAmaru.wsgi:application
+  ```
 
-FullCalendar se carga desde CDN, por lo que el navegador necesita conexión a Internet para mostrar el calendario. La aplicación sigue usando sus modelos existentes `Cliente`, `Cita` y `HorarioAtencion`; no se crea una base de datos nueva.
+---
 
+## Guía rápida de Git para el equipo
 
-## Calendario administrativo conectado a la agenda
+<details>
+<summary><strong>Ver flujo de trabajo con ramas, commits y reglas del equipo</strong></summary>
 
-En `/panel/calendario/`, el calendario utiliza los modelos existentes `HorarioAtencion`, `Cita` y `Cliente`. Las franjas configuradas en HorarioAtencion se muestran como horario de atención; selecciona un espacio libre en vista Semana o Día para crear una cita. La reserva se valida nuevamente en Django y se guarda en MySQL. Las citas existentes se cargan desde `/panel/api/citas/`. No se agregaron modelos ni migraciones nuevas.
+### Conceptos clave
+| Término | Significado |
+| :--- | :--- |
+| **Clone** | Descargar el repositorio la primera vez con Git (evitar descarga como ZIP). |
+| **Rama (`branch`)** | Copia paralela para trabajar una funcionalidad sin afectar a `main`. |
+| **`main`** | Rama oficial estable; nunca se trabaja directamente sobre ella. |
+| **Pull Request (PR)** | Solicitud en GitHub para revisar e integrar tu rama en `main`. |
+
+### Flujo de trabajo diario
+
+1. **Actualizar tu copia antes de empezar:**
+   ```bash
+   git status
+   git pull
+   ```
+2. **Crear tu rama (solo la primera vez):**
+   ```bash
+   git checkout -b mi-rama-trabajo
+   ```
+3. **Guardar cambios seleccionando archivos explícitamente** *(evitar `git add .` para no subir archivos temporales o secretos)*:
+   ```bash
+   git status
+   git add ruta/archivo1.py ruta/archivo2.html
+   git commit -m "Descripción clara y breve del cambio"
+   ```
+   > **Seguridad:** Verifica que nunca se incluyan `.env`, contraseñas ni credenciales privadas en un commit.
+4. **Traer cambios recientes de `main` y probar localmente:**
+   ```bash
+   git pull origin main
+   python manage.py migrate
+   python manage.py runserver
+   ```
+5. **Subir tu rama y abrir Pull Request en GitHub:**
+   ```bash
+   git push -u origin mi-rama-trabajo
+   ```
+   Luego presiona **Compare & pull request** en GitHub y avisa al equipo para revisión.
+
+### Reglas del equipo para evitar conflictos
+- Hacer `git pull` al comenzar y antes de subir cambios.
+- Coordinar con el equipo antes de editar archivos compartidos críticos: `models.py`, `urls.py`, `settings.py` y `templates/base.html`.
+- Crear migraciones de forma coordinada (una sola persona a la vez).
+- Si necesitas deshacer el último commit local sin perder tus cambios: `git reset --soft HEAD~1`.
+
+</details>
