@@ -1,4 +1,7 @@
+import json
 import secrets
+import urllib.error
+import urllib.request
 from datetime import timedelta
 
 from django.conf import settings
@@ -31,9 +34,15 @@ def texto_declaracion_planilla(cliente, convenio, producto, monto, cuotas):
 
 
 def _puede_enviar_correo():
-    backend = getattr(settings, 'EMAIL_BACKEND', '')
-    if 'locmem' in backend or 'console' in backend or 'filebased' in backend:
+    # En producción/local, priorizar Brevo API cuando exista la clave.
+    if getattr(settings, 'BREVO_API_KEY', ''):
         return True
+
+    # Compatibilidad con SMTP y backend de consola usados anteriormente.
+    backend = getattr(settings, 'EMAIL_BACKEND', '')
+    if any(nombre in backend for nombre in ('locmem', 'console', 'filebased')):
+        return True
+
     host = getattr(settings, 'EMAIL_HOST', '')
     user = getattr(settings, 'EMAIL_HOST_USER', '')
     password = getattr(settings, 'EMAIL_HOST_PASSWORD', '')
@@ -43,13 +52,45 @@ def _puede_enviar_correo():
 def enviar_correo_multiformato(asunto, template_txt, template_html, contexto, destinatario):
     if not destinatario:
         return False, 'El destinatario no tiene correo electrónico.'
+
     if not _puede_enviar_correo():
-        return False, 'El servidor SMTP no está configurado en el entorno.'
+        return False, 'No hay un servicio de correo configurado. Configura BREVO_API_KEY o SMTP.'
 
     try:
         cuerpo_txt = render_to_string(template_txt, contexto)
         cuerpo_html = render_to_string(template_html, contexto)
         remitente = getattr(settings, 'DEFAULT_FROM_EMAIL', 'no-reply@opticaamaru.cl')
+        api_key = getattr(settings, 'BREVO_API_KEY', '').strip()
+
+        # Si hay API key, usar HTTPS (puerto 443), compatible con Render Free.
+        if api_key:
+            payload = {
+                'sender': {
+                    'name': 'Óptica Amaru',
+                    'email': remitente,
+                },
+                'to': [{'email': destinatario}],
+                'subject': asunto,
+                'textContent': cuerpo_txt,
+                'htmlContent': cuerpo_html,
+            }
+            datos = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+            peticion = urllib.request.Request(
+                'https://api.brevo.com/v3/smtp/email',
+                data=datos,
+                headers={
+                    'accept': 'application/json',
+                    'api-key': api_key,
+                    'content-type': 'application/json',
+                },
+                method='POST',
+            )
+            with urllib.request.urlopen(peticion, timeout=20) as respuesta:
+                if respuesta.status not in (200, 201, 202):
+                    return False, f'Brevo respondió con HTTP {respuesta.status}.'
+            return True, ''
+
+        # Mantener el envío anterior como alternativa si no hay API key.
         correo = EmailMultiAlternatives(
             subject=asunto,
             body=cuerpo_txt,
@@ -59,6 +100,12 @@ def enviar_correo_multiformato(asunto, template_txt, template_html, contexto, de
         correo.attach_alternative(cuerpo_html, 'text/html')
         correo.send(fail_silently=False)
         return True, ''
+
+    except urllib.error.HTTPError as exc:
+        detalle = exc.read().decode('utf-8', errors='replace')
+        return False, f'Brevo API respondió HTTP {exc.code}: {detalle}'
+    except urllib.error.URLError as exc:
+        return False, f'No se pudo conectar con Brevo API: {exc.reason}'
     except Exception as exc:
         return False, str(exc)
 
