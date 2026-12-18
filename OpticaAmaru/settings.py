@@ -1,4 +1,3 @@
-
 """
 Django settings for OpticaAmaru project.
 
@@ -87,9 +86,6 @@ WSGI_APPLICATION = "OpticaAmaru.wsgi.application"
 
 
 # Database
-# https://docs.djangoproject.com/en/6.1/ref/settings/#databases
-
-
 
 DATABASES = {
     # BASE DE DATOS LOCAL: XAMPP
@@ -122,8 +118,6 @@ if os.environ.get("RENDER"):
     DATABASES["default"] = DATABASES["aiven"]
 
 
-
-
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
@@ -140,8 +134,6 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
-
-
 LANGUAGE_CODE = "es-cl"
 
 TIME_ZONE = "America/Santiago"
@@ -149,8 +141,6 @@ TIME_ZONE = "America/Santiago"
 USE_I18N = True
 
 USE_TZ = True
-
-
 
 
 STATIC_URL = "/static/"
@@ -168,11 +158,9 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 LOGIN_URL = "/admin/login/"
 
-LOGOUT_REDIRECT_URL = '/' # al ejecutar "LogiutView" en url esta la llevara a la pagina de inicio "/"
-                          # eso es lo que hace este apartado 
+LOGOUT_REDIRECT_URL = '/'
 
-#configura cloudinary exclusivamente para subir imagenes y archivos a la nube
-
+# Configuración de Cloudinary
 CLOUDINARY_STORAGE = {
     'CLOUD_NAME': os.getenv('CLOUDINARY_CLOUD_NAME'),
     'API_KEY': os.getenv('CLOUDINARY_API_KEY'),
@@ -189,15 +177,27 @@ STORAGES = {
 }
 
 
-
-# Configuración de correo electrónico (por defecto consola si no hay credenciales SMTP en .env)
+# Configuración de correo electrónico.
+# Convenios prioriza BREVO_API_KEY mediante HTTPS (puerto 443).
 EMAIL_HOST = os.getenv("EMAIL_HOST", "")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True").lower() in ("1", "true", "yes")
+EMAIL_USE_SSL = os.getenv("EMAIL_USE_SSL", "False").lower() in ("1", "true", "yes")
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
-DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER or "no-reply@opticaamaru.cl")
+EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "20"))
 
+DEFAULT_FROM_EMAIL = os.getenv(
+    "DEFAULT_FROM_EMAIL",
+    EMAIL_HOST_USER or "no-reply@opticaamaru.cl"
+)
+SERVER_EMAIL = os.getenv("SERVER_EMAIL", DEFAULT_FROM_EMAIL)
+
+# Clave de API transaccional de Brevo. Mantenerla únicamente en variables de entorno.
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
+
+# Backend SMTP queda como compatibilidad para otros módulos.
+# services_convenios.py utiliza Brevo API cuando BREVO_API_KEY está configurada.
 if EMAIL_HOST and EMAIL_HOST_USER and EMAIL_HOST_PASSWORD:
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 else:
